@@ -14,6 +14,7 @@ record OrderView(
         UUID id,
         OrderStatus status,
         CancelReason cancelReason,
+        List<String> missingIngredients,
         String customerName,
         List<Line> items,
         int totalCents,
@@ -31,7 +32,7 @@ record OrderView(
 
     static OrderView of(Order o) {
         return new OrderView(
-                o.getId(), o.getStatus(), o.getCancelReason(), o.getCustomerName(),
+                o.getId(), o.getStatus(), o.getCancelReason(), o.getMissingIngredients(), o.getCustomerName(),
                 o.getLines().stream()
                         .map(l -> new Line(l.getPizzaId(), l.getName(), l.getToppings(), l.getUnitPriceCents(), l.getQuantity()))
                         .toList(),

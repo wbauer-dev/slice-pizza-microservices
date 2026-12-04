@@ -21,6 +21,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /**
  * The order aggregate. Status changes go through {@link #moveTo}, which enforces the state machine and
@@ -60,6 +62,10 @@ public class Order {
     private double addressLng;
 
     private String courierName;
+
+    /** Why the kitchen rejected the order (compensation), e.g. ["mozzarella"]. */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private List<String> missingIngredients;
 
     @Column(nullable = false)
     private Instant createdAt;
@@ -123,6 +129,15 @@ public class Order {
         return moveTo(target, now);
     }
 
+    /** The kitchen cannot make it: wait for the refund, then the order is cancelled. */
+    OrderStatusChanged kitchenRejected(List<String> missing, Instant now) {
+        var changed = cancel(CancelReason.KITCHEN_REJECTED, now);
+        if (changed != null) {
+            missingIngredients = missing == null ? List.of() : List.copyOf(missing);
+        }
+        return changed;
+    }
+
     OrderStatusChanged placedEvent() {
         return new OrderStatusChanged(id, customerId, status, null, null, createdAt);
     }
@@ -171,6 +186,10 @@ public class Order {
 
     public String getCourierName() {
         return courierName;
+    }
+
+    public List<String> getMissingIngredients() {
+        return missingIngredients;
     }
 
     public Instant getCreatedAt() {

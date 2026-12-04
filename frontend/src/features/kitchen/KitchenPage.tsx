@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ChefHat, Clock, Flame, LogIn, PackageCheck } from "lucide-react";
+import { Ban, ChefHat, Clock, Flame, LogIn, Package, PackageCheck } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PizzaIllustration } from "../../components/PizzaIllustration";
@@ -7,9 +7,10 @@ import { Button } from "../../components/ui/button";
 import { useLang, type Lang } from "../../i18n";
 import { hasRole, login, useMe } from "../../lib/auth";
 import { useEventStream } from "../../lib/live";
+import { ingredientList } from "../../lib/ingredients";
 import { formatAgo, shortId } from "../../lib/time";
 import { cn, pick } from "../../lib/utils";
-import { useKitchenBoard, type Ticket } from "./kitchenApi";
+import { useIngredients, useKitchenBoard, useSetIngredient, type Ticket } from "./kitchenApi";
 
 /** Current time on the server's clock, ticking 4× per second for smooth progress bars. */
 function useServerNow(serverTime: string | undefined, fetchedAt: number) {
@@ -30,7 +31,9 @@ export function KitchenPage() {
   const board = useKitchenBoard(allowed);
   const queryClient = useQueryClient();
   const live = useEventStream(allowed ? "/sse/kitchen" : null, (type) => {
-    if (type !== "hello") queryClient.invalidateQueries({ queryKey: ["kitchen"] });
+    if (type === "hello") return;
+    queryClient.invalidateQueries({ queryKey: ["kitchen"] });
+    if (type === "kitchen.stock.changed") queryClient.invalidateQueries({ queryKey: ["ingredients"] });
   });
   const now = useServerNow(board.data?.serverTime, board.dataUpdatedAt);
 
@@ -56,6 +59,7 @@ export function KitchenPage() {
   const queued = tickets.filter((t) => t.status === "QUEUED");
   const ready = tickets.filter((t) => t.status === "READY").reverse();
   const pickedUp = tickets.filter((t) => t.status === "PICKED_UP");
+  const rejected = tickets.filter((t) => t.status === "REJECTED").reverse();
   const ovens = Array.from({ length: board.data?.ovens ?? 0 }, (_, i) =>
     tickets.find((t) => t.status === "BAKING" && t.oven === i + 1),
   );
@@ -78,11 +82,22 @@ export function KitchenPage() {
         )}
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.25fr_1fr]">
+      <StockPanel />
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.25fr_1fr]">
         <Column icon={<Clock className="size-4" />} title={t("kitchen.columns.QUEUED")} count={queued.length}>
-          {queued.length === 0 && <Empty />}
+          {queued.length === 0 && rejected.length === 0 && <Empty />}
           {queued.map((ticket) => (
             <TicketCard key={ticket.id} ticket={ticket} lang={lang} meta={formatAgo(ticket.receivedAt, now, lang)} />
+          ))}
+          {rejected.map((ticket) => (
+            <TicketCard
+              key={ticket.id}
+              ticket={ticket}
+              lang={lang}
+              meta={formatAgo(ticket.rejectedAt!, now, lang)}
+              rejected={t("kitchen.rejectedBecause", { list: ingredientList(ticket.missingIngredients, t, lang) })}
+            />
           ))}
         </Column>
 
@@ -138,21 +153,88 @@ function Items({ ticket, lang, dark }: { ticket: Ticket; lang: Lang; dark?: bool
   );
 }
 
-function TicketCard({ ticket, lang, meta, highlight, faded }: { ticket: Ticket; lang: Lang; meta: string; highlight?: boolean; faded?: boolean }) {
+function TicketCard({ ticket, lang, meta, highlight, faded, rejected }: {
+  ticket: Ticket;
+  lang: Lang;
+  meta: string;
+  highlight?: boolean;
+  faded?: boolean;
+  /** reason text if the kitchen rejected the ticket */
+  rejected?: string;
+}) {
+  const { t } = useTranslation();
   return (
     <article
       className={cn(
         "rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200 transition-all",
         highlight && "ring-2 ring-emerald-400",
         faded && "opacity-50",
+        rejected && "bg-brand-50 ring-2 ring-brand-300",
       )}
     >
       <div className="flex items-center justify-between text-xs">
-        <span className="font-mono font-bold text-crust">#{shortId(ticket.orderId)}</span>
+        <span className={cn("font-mono font-bold text-crust", rejected && "line-through decoration-brand-500")}>
+          #{shortId(ticket.orderId)}
+        </span>
         <span className="text-stone-500">{meta}</span>
       </div>
+      {rejected && (
+        <p className="mt-1 flex items-center gap-1 text-xs font-bold text-brand-700">
+          <Ban className="size-3.5" />
+          {t("kitchen.rejected")} · {rejected}
+        </p>
+      )}
       <Items ticket={ticket} lang={lang} />
     </article>
+  );
+}
+
+/** Kitchen stock: one click marks an ingredient as out (or back). */
+function StockPanel() {
+  const { t } = useTranslation();
+  const ingredients = useIngredients(true);
+  const setIngredient = useSetIngredient();
+  const outCount = ingredients.data?.filter((i) => !i.available).length ?? 0;
+
+  return (
+    <section className="mt-8 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-200/70">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-stone-600">
+          <Package className="size-4" />
+          {t("kitchen.stock")}
+          {outCount > 0 && (
+            <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs text-white">
+              {outCount} {t("kitchen.outOfStock")}
+            </span>
+          )}
+        </h2>
+        <p className="max-w-2xl text-xs text-stone-500">{t("kitchen.stockHint")}</p>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {ingredients.data?.map((ingredient) => {
+          const name = t(`ingredients.${ingredient.name}`, { defaultValue: ingredient.name });
+          return (
+            <button
+              key={ingredient.name}
+              type="button"
+              aria-pressed={!ingredient.available}
+              title={t(ingredient.available ? "kitchen.markOut" : "kitchen.markIn", { name })}
+              disabled={setIngredient.isPending}
+              onClick={() => setIngredient.mutate({ name: ingredient.name, available: !ingredient.available })}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ring-1 transition-colors disabled:opacity-60",
+                ingredient.available
+                  ? "bg-white text-stone-700 ring-stone-200 hover:bg-stone-50"
+                  : "bg-brand-600 text-white ring-brand-700 hover:bg-brand-700",
+              )}
+            >
+              <span className={cn("size-2 rounded-full", ingredient.available ? "bg-emerald-500" : "bg-white")} />
+              <span className={cn(!ingredient.available && "line-through decoration-white/70")}>{name}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

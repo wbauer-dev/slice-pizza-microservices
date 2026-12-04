@@ -54,7 +54,8 @@
       "title": "Die Speisekarte ist gerade nicht erreichbar",
       "text": "Der Katalog-Service antwortet nicht. Genau dafür ist diese Demo da – versuch es gleich noch einmal.",
       "retry": "Erneut versuchen"
-    }
+    },
+    "missing": "Heute ohne {{list}}"
   },
   "tags": {
     "vegetarian": "Vegetarisch",
@@ -133,7 +134,8 @@
     },
     "cancel": {
       "PAYMENT_DECLINED": "Deine Karte wurde abgelehnt. Es wurde nichts abgebucht.",
-      "KITCHEN_REJECTED": "Die Küche konnte deine Bestellung nicht zubereiten. Der Betrag wurde erstattet."
+      "KITCHEN_REJECTED": "Der Küche ist {{list}} ausgegangen. Der Betrag wurde dir erstattet.",
+      "KITCHEN_REJECTED_PENDING": "Der Küche ist {{list}} ausgegangen. Wir erstatten gerade den Betrag."
     },
     "steps": {
       "PAYMENT_PENDING": "Bestellt",
@@ -143,7 +145,19 @@
       "OUT_FOR_DELIVERY": "Unterwegs",
       "DELIVERED": "Geliefert"
     },
-    "courier": "Fahrer: {{name}}"
+    "courier": "Fahrer: {{name}}",
+    "timelineTitle": "Verlauf",
+    "timeline": {
+      "PAYMENT_PENDING": "Bestellung aufgegeben",
+      "PAID": "Zahlung genehmigt",
+      "PREPARING": "Im Ofen",
+      "BAKED": "Fertig gebacken",
+      "OUT_FOR_DELIVERY": "Unterwegs",
+      "DELIVERED": "Geliefert",
+      "REFUND_PENDING": "Küche lehnt ab – Erstattung angefordert",
+      "CANCELLED": "Storniert"
+    },
+    "compensation": "Kompensation: Die Saga macht die Zahlung rückgängig."
   },
   "orders": {
     "title": "Meine Bestellungen",
@@ -162,10 +176,18 @@
       "QUEUED": "Warteschlange",
       "BAKING": "Im Ofen",
       "READY": "Fertig",
-      "PICKED_UP": "Abgeholt"
+      "PICKED_UP": "Abgeholt",
+      "REJECTED": "Abgelehnt"
     },
     "empty": "Keine Tickets",
-    "noAccess": "Das Küchen-Board ist nur für das Küchenteam (z. B. chef / pizza)."
+    "noAccess": "Das Küchen-Board ist nur für das Küchenteam (z. B. chef / pizza).",
+    "stock": "Vorrat",
+    "stockHint": "Klick auf eine Zutat, um sie als ausverkauft zu markieren. Wartende Bestellungen damit werden abgelehnt und erstattet, die Speisekarte zeigt die Pizzen als ausverkauft.",
+    "outOfStock": "aus",
+    "rejected": "Abgelehnt",
+    "rejectedBecause": "{{list}} fehlt",
+    "markOut": "{{name}} als ausverkauft markieren",
+    "markIn": "{{name}} wieder verfügbar"
   },
   "errors": {
     "generic": "Da ist etwas schiefgegangen. Bitte versuch es noch einmal.",
@@ -176,5 +198,27 @@
   },
   "common": {
     "close": "Schließen"
+  },
+  "ingredients": {
+    "tomato": "Tomatensauce",
+    "cream": "Sahne",
+    "mozzarella": "Mozzarella",
+    "gorgonzola": "Gorgonzola",
+    "parmesan": "Parmesan",
+    "salami": "Salami",
+    "spicy-salami": "Scharfe Salami",
+    "ham": "Kochschinken",
+    "prosciutto": "Prosciutto crudo",
+    "tuna": "Thunfisch",
+    "basil": "Basilikum",
+    "mushrooms": "Champignons",
+    "olives": "Oliven",
+    "onions": "Rote Zwiebeln",
+    "peppers": "Paprika",
+    "chili": "Chili",
+    "rucola": "Rucola",
+    "artichokes": "Artischocken",
+    "pineapple": "Ananas",
+    "cherry-tomatoes": "Kirschtomaten"
   }
 }

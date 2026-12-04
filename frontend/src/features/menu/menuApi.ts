@@ -10,13 +10,15 @@ export type Pizza = {
   toppings: string[];
   tags: string[];
   available: boolean;
+  /** Toppings the kitchen ran out of (the reason a pizza is sold out). */
+  missingIngredients: string[];
 };
 
 export function useMenu() {
   return useQuery({
     queryKey: ["menu"],
     queryFn: () => api<Pizza[]>("/api/menu"),
-    staleTime: 60_000,
+    staleTime: 15_000, // stock changes reach the menu through the catalog; refetch fairly often
     retry: 1,
   });
 }

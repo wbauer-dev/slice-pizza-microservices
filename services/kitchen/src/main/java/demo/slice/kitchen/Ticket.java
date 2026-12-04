@@ -18,7 +18,7 @@ import org.hibernate.type.SqlTypes;
 @Entity
 public class Ticket {
 
-    enum Status { QUEUED, BAKING, READY, PICKED_UP }
+    enum Status { QUEUED, BAKING, READY, PICKED_UP, REJECTED }
 
     @Id
     private UUID id;
@@ -46,6 +46,11 @@ public class Ticket {
     private Instant readyAt;
 
     private Instant pickedUpAt;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private List<String> missingIngredients;
+
+    private Instant rejectedAt;
 
     @Version
     private long version;
@@ -77,6 +82,13 @@ public class Ticket {
     void ready(Instant now) {
         this.status = Status.READY;
         this.readyAt = now;
+    }
+
+    /** Compensation trigger: the kitchen cannot make this order (any more). */
+    void reject(List<String> missing, Instant now) {
+        this.status = Status.REJECTED;
+        this.missingIngredients = List.copyOf(missing);
+        this.rejectedAt = now;
     }
 
     boolean pickUp(Instant now) {
@@ -130,5 +142,13 @@ public class Ticket {
 
     public Instant getPickedUpAt() {
         return pickedUpAt;
+    }
+
+    public List<String> getMissingIngredients() {
+        return missingIngredients;
+    }
+
+    public Instant getRejectedAt() {
+        return rejectedAt;
     }
 }

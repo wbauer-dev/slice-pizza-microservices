@@ -1,5 +1,6 @@
 package demo.slice.platform.messaging;
 
+import static demo.slice.contracts.Messaging.CATALOG_EVENTS;
 import static demo.slice.contracts.Messaging.COMMANDS_EXCHANGE;
 import static demo.slice.contracts.Messaging.DEAD_LETTER_EXCHANGE;
 import static demo.slice.contracts.Messaging.DELIVERY_COMMANDS;
@@ -46,6 +47,10 @@ public final class Topology {
 
     public static Declarables kitchenEvents() {
         return workQueue(KITCHEN_EVENTS, EVENTS_EXCHANGE, "delivery.picked-up");
+    }
+
+    public static Declarables catalogEvents() {
+        return workQueue(CATALOG_EVENTS, EVENTS_EXCHANGE, "kitchen.stock.changed");
     }
 
     /**

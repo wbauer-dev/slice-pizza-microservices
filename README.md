@@ -37,8 +37,8 @@ All credentials in this repository are demo credentials for local use only.
 |---|---|
 | M1 Foundation: gateway (BFF + Keycloak login), catalog, frontend shell | ✅ |
 | M2 Ordering core: order (saga), payment, kitchen, notification (SSE), checkout, live tracking, kitchen board | ✅ |
-| M3 Compensation: ingredient outage → refund | next |
-| M4 Delivery and live map | |
+| M3 Compensation: ingredient outage → refund, sold-out menu, dead-letter queues | ✅ |
+| M4 Delivery and live map | next |
 | M5 Ops panel and observability | |
 
 ## Development
@@ -66,8 +66,17 @@ Tests use Testcontainers, so Docker must be running: `./mvnw verify`.
    while orders already in flight are not affected.
 5. **One trace across all services:** Grafana → Explore → Tempo, TraceQL `{resource.service.name="payment"}`.
    A single order spans gateway → order → payment → kitchen → notification.
-6. **Faster demos:** `SIMULATION_SPEED=3 docker compose up -d` makes payment and baking three times
+6. **Compensation:** as `anna`, place four or five Margherita orders so tickets queue up. Then, as `chef`
+   on the kitchen board, click *Mozzarella* in the *Stock* panel. Queued orders with mozzarella are rejected,
+   refunded and cancelled (anna's order page shows each step), while orders already in the oven finish.
+   The menu marks those pizzas as sold out a moment later. Click again to restock.
+7. **Dead letters:** RabbitMQ UI → Exchanges → `pizza.events` → *Publish message* with routing key
+   `payment.authorized` and payload `{ broken`. After 3 retries it lands in `order.events.dlq`
+   (*Get messages* shows the `x-death` header), and the order service keeps working. *Move messages*
+   (shovel plugin) sends dead letters back once the cause is fixed.
+8. **Random declines:** `PAYMENT_DECLINE_RATE=0.3 docker compose up -d payment`.
+9. **Faster demos:** `SIMULATION_SPEED=3 docker compose up -d` makes payment and baking three times
    faster. `KITCHEN_OVENS=1` makes the queue grow quickly.
-7. Switch the language (DE/EN). The Keycloak login page follows the app language.
+10. Switch the language (DE/EN). The Keycloak login page follows the app language.
 
 Deliveries arrive in M4. Until then, baked orders wait in `delivery.commands` for the delivery service.

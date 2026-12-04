@@ -10,6 +10,7 @@ import demo.slice.contracts.Event.DeliveryAssigned;
 import demo.slice.contracts.Event.DeliveryDelivered;
 import demo.slice.contracts.Event.DeliveryPickedUp;
 import demo.slice.contracts.Event.DeliveryPosition;
+import demo.slice.contracts.Event.IngredientStockChanged;
 import demo.slice.contracts.Event.KitchenAccepted;
 import demo.slice.contracts.Event.KitchenReady;
 import demo.slice.contracts.Event.KitchenRejected;
@@ -39,6 +40,7 @@ public final class MessageTypes {
             entry(KitchenRejected.class, "kitchen.rejected"),
             entry(KitchenStarted.class, "kitchen.started"),
             entry(KitchenReady.class, "kitchen.ready"),
+            entry(IngredientStockChanged.class, "kitchen.stock.changed"),
             entry(DeliveryAssigned.class, "delivery.assigned"),
             entry(DeliveryPickedUp.class, "delivery.picked-up"),
             entry(DeliveryPosition.class, "delivery.position"),

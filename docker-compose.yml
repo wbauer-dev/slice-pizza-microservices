@@ -46,6 +46,8 @@ services:
       RABBITMQ_DEFAULT_PASS: pizza
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+      # + shovel plugins: "Move messages" in the UI redrives a dead-letter queue
+      - ./infra/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -113,6 +115,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/catalog
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     healthcheck: &java-healthcheck
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health/readiness | grep -q UP"]

@@ -54,7 +54,8 @@
       "title": "The menu is unavailable right now",
       "text": "The catalog service is not responding. That is exactly what this demo is for – try again in a moment.",
       "retry": "Try again"
-    }
+    },
+    "missing": "No {{list}} today"
   },
   "tags": {
     "vegetarian": "Vegetarian",
@@ -133,7 +134,8 @@
     },
     "cancel": {
       "PAYMENT_DECLINED": "Your card was declined. Nothing was charged.",
-      "KITCHEN_REJECTED": "The kitchen could not prepare your order. The amount has been refunded."
+      "KITCHEN_REJECTED": "The kitchen ran out of {{list}}. The amount has been refunded.",
+      "KITCHEN_REJECTED_PENDING": "The kitchen ran out of {{list}}. We are refunding the amount."
     },
     "steps": {
       "PAYMENT_PENDING": "Ordered",
@@ -143,7 +145,19 @@
       "OUT_FOR_DELIVERY": "On the way",
       "DELIVERED": "Delivered"
     },
-    "courier": "Courier: {{name}}"
+    "courier": "Courier: {{name}}",
+    "timelineTitle": "History",
+    "timeline": {
+      "PAYMENT_PENDING": "Order placed",
+      "PAID": "Payment approved",
+      "PREPARING": "In the oven",
+      "BAKED": "Baked",
+      "OUT_FOR_DELIVERY": "On the way",
+      "DELIVERED": "Delivered",
+      "REFUND_PENDING": "Kitchen rejected – refund requested",
+      "CANCELLED": "Cancelled"
+    },
+    "compensation": "Compensation: the saga undoes the payment."
   },
   "orders": {
     "title": "My orders",
@@ -162,10 +176,18 @@
       "QUEUED": "Queue",
       "BAKING": "In the oven",
       "READY": "Ready",
-      "PICKED_UP": "Picked up"
+      "PICKED_UP": "Picked up",
+      "REJECTED": "Rejected"
     },
     "empty": "No tickets",
-    "noAccess": "The kitchen board is for the kitchen team only (e.g. chef / pizza)."
+    "noAccess": "The kitchen board is for the kitchen team only (e.g. chef / pizza).",
+    "stock": "Stock",
+    "stockHint": "Click an ingredient to mark it as out of stock. Waiting orders that need it are rejected and refunded, and the menu shows those pizzas as sold out.",
+    "outOfStock": "out",
+    "rejected": "Rejected",
+    "rejectedBecause": "no {{list}}",
+    "markOut": "Mark {{name}} as out of stock",
+    "markIn": "{{name}} is back"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -176,5 +198,27 @@
   },
   "common": {
     "close": "Close"
+  },
+  "ingredients": {
+    "tomato": "Tomato sauce",
+    "cream": "Cream",
+    "mozzarella": "Mozzarella",
+    "gorgonzola": "Gorgonzola",
+    "parmesan": "Parmesan",
+    "salami": "Salami",
+    "spicy-salami": "Spicy salami",
+    "ham": "Ham",
+    "prosciutto": "Prosciutto crudo",
+    "tuna": "Tuna",
+    "basil": "Basil",
+    "mushrooms": "Mushrooms",
+    "olives": "Olives",
+    "onions": "Red onions",
+    "peppers": "Peppers",
+    "chili": "Chili",
+    "rucola": "Rocket",
+    "artichokes": "Artichokes",
+    "pineapple": "Pineapple",
+    "cherry-tomatoes": "Cherry tomatoes"
   }
 }

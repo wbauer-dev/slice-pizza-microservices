@@ -83,10 +83,10 @@ This document records the architecture decisions. Implementation status is track
 | Service | Port | Database | Responsibility | REST / SSE (via gateway) |
 |---|---|---|---|---|
 | **gateway** | 8080 | – (in-memory session) | Single entry point. BFF: OIDC login, session, CSRF, token relay, routing, `/api/me` | `/api/me`, `/oauth2/**`, `/logout` |
-| **catalog** | 8081 | `catalog` | Menu (pizzas, prices, toppings, translations) | `GET /api/menu`, `GET /api/menu/{id}` |
+| **catalog** | 8081 | `catalog` | Menu (pizzas, prices, toppings, translations); sold-out state from kitchen stock events | `GET /api/menu`, `GET /api/menu/{id}` |
 | **order** | 8082 | `orders` | Order lifecycle, **saga orchestrator**, price snapshot via catalog | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}` |
 | **payment** | 8083 | `payment` | Mock payment: authorize and refund | – |
-| **kitchen** | 8084 | `kitchen` | Kitchen tickets, oven simulation, ingredient stock | `GET /api/kitchen/tickets`, `GET/PUT /api/kitchen/ingredients` |
+| **kitchen** | 8084 | `kitchen` | Kitchen tickets, oven simulation, ingredient stock | `GET /api/kitchen/tickets`, `GET /api/kitchen/ingredients`, `PUT /api/kitchen/ingredients/{name}` |
 | **delivery** | 8085 | `delivery` | Courier pool, route simulation, position stream | `GET /api/delivery/couriers` |
 | **notification** | 8086 | – (stateless) | Fans RabbitMQ events out to browsers via Server-Sent Events | `GET /sse/me`, `GET /sse/kitchen`, `GET /sse/ops` |
 | **frontend** | 80 | – | Static React build served by nginx | `/**` |
@@ -144,9 +144,16 @@ creation fails fast with `503`, and orders that are already running are not affe
 | Trigger | Flow |
 |---|---|
 | Customer selects test card **"declined"** at checkout | `payment.declined` → order `CANCELLED (PAYMENT_DECLINED)` |
-| Admin marks an ingredient **out of stock** in the ops panel | kitchen sends `kitchen.rejected` → order sends `payment.refund` → `payment.refunded` → `CANCELLED (KITCHEN_REJECTED)` |
+| Kitchen staff mark an ingredient **out of stock** on the kitchen board | Every order needing it is rejected, whether it arrives now (`kitchen.prepare`) or is still *queued* when its oven slot comes up: kitchen sends `kitchen.rejected` (with `missingIngredients`) → order goes to `REFUND_PENDING` and sends `payment.refund` → `payment.refunded` → `CANCELLED (KITCHEN_REJECTED)`. Orders already in the oven finish. |
 
 An optional random decline rate (`PAYMENT_DECLINE_RATE`, default `0`) is available for load demos.
+
+**Eventual consistency, second integration:** the kitchen also announces `kitchen.stock.changed`. The
+catalog consumes it into its own `ingredient_status` table and marks affected pizzas as sold out
+(`available: false`, `missingIngredients`). New orders for them fail fast with 422 at the order service.
+The menu lags behind the kitchen by one message, and the kitchen stays the source of truth: anything that
+slips through is compensated as above. Late or redelivered stock events cannot undo newer state, because
+each event carries its timestamp.
 
 ---
 
@@ -167,6 +174,7 @@ An optional random decline rate (`PAYMENT_DECLINE_RATE`, default `0`) is availab
 | `delivery.commands` | `pizza.commands` | `delivery.*` |
 | `order.events` | `pizza.events` | `payment.*`, `kitchen.*`, `delivery.assigned`, `delivery.picked-up`, `delivery.delivered` |
 | `kitchen.events` | `pizza.events` | `delivery.picked-up` (clears the ticket from the board) |
+| `catalog.events` | `pizza.events` | `kitchen.stock.changed` (three words on purpose: `kitchen.*` bindings don't match it) |
 | `notification.<instance>` | `pizza.events` | `#` (everything; filtered per stream). Exclusive and auto-delete, one per instance, so `--scale notification=2` works |
 
 Topology is declared in code (Spring AMQP `Declarables`) using the canonical factories in
@@ -191,6 +199,7 @@ All payloads are Java records in the shared module `libs/contracts`.
 | `kitchen.rejected` | event | kitchen → order | `reason, missingIngredients[]` |
 | `kitchen.started` | event | kitchen → order, notification | `oven` |
 | `kitchen.ready` | event | kitchen → order, notification | – |
+| `kitchen.stock.changed` | event | kitchen → catalog, notification | `ingredient, available, at` (not about an order: `orderId()` is `null`) |
 | `delivery.assigned` | event | delivery → order, notification | `courierId, courierName, customerId` |
 | `delivery.picked-up` | event | delivery → order, kitchen, notification | `courierId, customerId` |
 | `delivery.position` | event | delivery → notification | `courierId, customerId?, lat, lng, etaSeconds` (transient, TTL 5 s) |
@@ -288,7 +297,7 @@ the provider endpoints explicitly instead of using issuer discovery.
 | `GET /api/menu/**` | public |
 | `POST /api/orders`, `GET /api/orders/{id}` | `customer`; own orders only (`order.customerId == jwt.sub`), `admin` sees all |
 | `GET /api/kitchen/**` | `kitchen` or `admin` |
-| `PUT /api/kitchen/ingredients/**` | `admin` |
+| `PUT /api/kitchen/ingredients/**` | `kitchen` or `admin` |
 | `GET /sse/me` | authenticated, only events whose `customerId == jwt.sub` |
 | `GET /sse/kitchen` | `kitchen` or `admin` |
 | `GET /sse/ops`, ops panel | `admin` |
@@ -417,7 +426,8 @@ Every service config defaults to `localhost` URLs. Compose overrides them with e
 
 - **Unit tests** for the order state machine and the simulations (plain JUnit, no Spring).
 - **Integration tests** per service with Testcontainers (`@ServiceConnection` for PostgreSQL and RabbitMQ)
-  and `spring-security-test` JWTs. Tests don't need Keycloak.
+  and `spring-security-test` JWTs. Tests don't need Keycloak. Services with schedulers (kitchen) declare their
+  containers as `@Bean`s, so Spring stops the scheduler before the database goes away.
 - **Messaging contract tests:** each consumer test feeds the JSON a producer test produces, using the shared
   records from `libs/contracts`.
 - **Optional:** one Playwright end-to-end test for the happy path against the running Compose stack.
@@ -430,7 +440,7 @@ Every service config defaults to `localhost` URLs. Compose overrides them with e
 |---|---|---|
 | **M1** ✅ | Foundation (done 2026-12-04) | Maven parent and wrapper; Compose with Postgres, RabbitMQ, Keycloak (realm import), LGTM; gateway as BFF (login/logout, `/api/me`, CSRF, token relay); catalog with bilingual seed menu; frontend shell (layout, DE/EN, login/logout, menu with SVG pizzas, cart drawer) |
 | **M2** ✅ | Ordering core (done 2026-12-04) | `libs/contracts` and `libs/platform`; order service (state machine, orchestration, catalog client with circuit breaker); **payment** (authorize, declined test card, refund handler; moved here from M3, otherwise no order gets past `PAYMENT_PENDING`); kitchen (tickets, ovens); notification (SSE); gateway routes and 503 handling; frontend checkout, live order tracking with toasts, order history, kitchen board |
-| **M3** | Compensation | Kitchen ingredient stock; ingredient outage → `kitchen.rejected` → refund → cancel; random decline rate demo; dead-letter queue walkthrough |
+| **M3** ✅ | Compensation (done 2026-12-04) | Kitchen ingredient stock with a panel on the kitchen board; rejection on arrival and before baking → refund → cancel; catalog marks pizzas sold out from stock events; compensation timeline on the order page; dead-letter walkthrough (poison message → `*.dlq`, redrive via shovel "Move messages") |
 | **M4** | Delivery | Delivery service, courier simulation, live map on the tracking page |
 | **M5** | Ops and observability | Ops panel (health, queues, DLQs, ingredient toggles, rush hour); Grafana dashboard; trace walkthrough; E2E test; README demo script |
 | later | Optional | Transactional outbox; per-service RabbitMQ users; Keycloak login theme; GraalVM native images |

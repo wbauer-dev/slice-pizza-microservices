@@ -12,6 +12,7 @@ const EVENT_TYPES = [
   "kitchen.rejected",
   "kitchen.started",
   "kitchen.ready",
+  "kitchen.stock.changed",
   "delivery.assigned",
   "delivery.picked-up",
   "delivery.position",

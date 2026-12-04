@@ -12,7 +12,11 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import demo.slice.contracts.Command.AuthorizePayment;
 import demo.slice.contracts.Command.DispatchDelivery;
 import demo.slice.contracts.Command.PrepareOrder;
+import demo.slice.contracts.Command.RefundPayment;
+import demo.slice.contracts.Event.IngredientStockChanged;
 import demo.slice.contracts.Event.KitchenReady;
+import demo.slice.contracts.Event.KitchenRejected;
+import demo.slice.contracts.Event.PaymentRefunded;
 import demo.slice.contracts.Event.KitchenStarted;
 import demo.slice.contracts.Event.PaymentAuthorized;
 import demo.slice.contracts.Event.PaymentDeclined;
@@ -21,6 +25,7 @@ import demo.slice.contracts.OrderStatus;
 import demo.slice.order.CatalogClient.CatalogPizza;
 import demo.slice.platform.messaging.PizzaPublisher;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -131,6 +136,41 @@ class OrderSagaTests {
 
         awaitStatus(orderId, OrderStatus.CANCELLED);
         assertThat(rabbit.receive(KITCHEN_COMMANDS, 1000)).as("no kitchen command").isNull();
+    }
+
+    @Test
+    void kitchenRejectionIsCompensatedWithARefund() throws Exception {
+        UUID orderId = placeOrder("anna-id", "CARD_OK");
+        receive(PAYMENT_COMMANDS, AuthorizePayment.class);
+        publisher.publish(new PaymentAuthorized(orderId, UUID.randomUUID()));
+        receive(KITCHEN_COMMANDS, PrepareOrder.class);
+
+        publisher.publish(new KitchenRejected(orderId, "missing_ingredients", List.of("mozzarella")));
+        var refund = receive(PAYMENT_COMMANDS, RefundPayment.class);
+        assertThat(refund.amountCents()).isEqualTo(1900);
+        awaitStatus(orderId, OrderStatus.REFUND_PENDING);
+
+        publisher.publish(new PaymentRefunded(orderId, UUID.randomUUID()));
+        awaitStatus(orderId, OrderStatus.CANCELLED);
+        assertThat(mvc.get().uri("/api/orders/" + orderId).with(customer("anna-id")))
+                .hasStatusOk().bodyJson()
+                .hasPathSatisfying("$.cancelReason", r -> assertThat(r).asString().isEqualTo("KITCHEN_REJECTED"))
+                .hasPathSatisfying("$.missingIngredients", m -> assertThat(m).asArray().containsExactly("mozzarella"))
+                .hasPathSatisfying("$.history[*].status", h -> assertThat(h).asArray()
+                        .containsExactly("PAYMENT_PENDING", "PAID", "REFUND_PENDING", "CANCELLED"));
+        assertThat(rabbit.receive(DELIVERY_COMMANDS, 500)).as("nothing to deliver").isNull();
+    }
+
+    @Test
+    void eventsWithoutAnOrderAreIgnored() throws Exception {
+        // routed here only if someone binds too broadly; must not break the consumer
+        rabbit.convertAndSend(Messaging.EVENTS_EXCHANGE, "kitchen.accepted",
+                new IngredientStockChanged("basil", false, Instant.now()));
+        UUID orderId = placeOrder("anna-id", "CARD_OK");
+        receive(PAYMENT_COMMANDS, AuthorizePayment.class);
+        publisher.publish(new PaymentAuthorized(orderId, UUID.randomUUID()));
+        awaitStatus(orderId, OrderStatus.PAID);
+        assertThat(rabbit.receive(Messaging.ORDER_EVENTS + ".dlq", 500)).isNull();
     }
 
     @Test

@@ -9,6 +9,7 @@ import demo.slice.contracts.Event.DeliveryAssigned;
 import demo.slice.contracts.Event.DeliveryDelivered;
 import demo.slice.contracts.Event.DeliveryPickedUp;
 import demo.slice.contracts.Event.DeliveryPosition;
+import demo.slice.contracts.Event.IngredientStockChanged;
 import demo.slice.contracts.Event.KitchenAccepted;
 import demo.slice.contracts.Event.KitchenReady;
 import demo.slice.contracts.Event.KitchenRejected;
@@ -62,6 +63,9 @@ public class OrderSaga {
             log.info("Skipping duplicate {} {}", MessageTypes.typeOf(event), messageId);
             return;
         }
+        if (event.orderId() == null) {
+            return; // not about an order (e.g. stock changes, couriers driving back)
+        }
         var order = orders.findById(event.orderId()).orElse(null);
         if (order == null) {
             log.warn("{} for unknown order {}", MessageTypes.typeOf(event), event.orderId());
@@ -73,7 +77,7 @@ public class OrderSaga {
             case PaymentAuthorized e -> then(order.moveTo(OrderStatus.PAID, now),
                     () -> publisher.publish(new PrepareOrder(order.getId(), order.kitchenItems())));
             case PaymentDeclined e -> order.cancel(CancelReason.PAYMENT_DECLINED, now);
-            case KitchenRejected e -> then(order.cancel(CancelReason.KITCHEN_REJECTED, now),
+            case KitchenRejected e -> then(order.kitchenRejected(e.missingIngredients(), now),
                     () -> publisher.publish(new RefundPayment(order.getId(), order.getTotalCents())));
             case PaymentRefunded e -> order.moveTo(OrderStatus.CANCELLED, now);
             case KitchenStarted e -> order.moveTo(OrderStatus.PREPARING, now);
@@ -87,6 +91,7 @@ public class OrderSaga {
             case DeliveryPickedUp e -> order.moveTo(OrderStatus.OUT_FOR_DELIVERY, now);
             case DeliveryDelivered e -> order.moveTo(OrderStatus.DELIVERED, now);
             case KitchenAccepted e -> null; // informational: the ticket is queued
+            case IngredientStockChanged e -> null; // for the catalog, not routed to this queue
             case DeliveryPosition e -> null; // not routed to this queue
             case OrderStatusChanged e -> null; // our own event, not routed to this queue
         };

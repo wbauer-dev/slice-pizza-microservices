@@ -5,6 +5,7 @@ import demo.slice.contracts.Command.PrepareOrder;
 import demo.slice.contracts.Event;
 import demo.slice.contracts.Event.DeliveryPickedUp;
 import demo.slice.contracts.Event.KitchenAccepted;
+import demo.slice.contracts.Event.KitchenRejected;
 import demo.slice.contracts.MessageTypes;
 import demo.slice.contracts.Messaging;
 import demo.slice.contracts.OrderItem;
@@ -32,15 +33,17 @@ public class Kitchen {
     private final TicketRepository tickets;
     private final PizzaPublisher publisher;
     private final ProcessedMessages processed;
+    private final Stock stock;
     private final KitchenProperties properties;
     private final double speed;
     private final Clock clock;
 
-    Kitchen(TicketRepository tickets, PizzaPublisher publisher, ProcessedMessages processed,
+    Kitchen(TicketRepository tickets, PizzaPublisher publisher, ProcessedMessages processed, Stock stock,
             KitchenProperties properties, @Value("${slice.simulation.speed}") double speed, Clock clock) {
         this.tickets = tickets;
         this.publisher = publisher;
         this.processed = processed;
+        this.stock = stock;
         this.properties = properties;
         this.speed = speed;
         this.clock = clock;
@@ -59,7 +62,17 @@ public class Kitchen {
         if (tickets.existsByOrderId(prepare.orderId())) {
             return;
         }
-        var ticket = tickets.save(Ticket.queue(prepare.orderId(), prepare.items(), bakeTime(prepare.items()), Instant.now(clock)));
+        Instant now = Instant.now(clock);
+        var ticket = Ticket.queue(prepare.orderId(), prepare.items(), bakeTime(prepare.items()), now);
+        var missing = stock.missing(prepare.items());
+        if (!missing.isEmpty()) {
+            ticket.reject(missing, now);
+            tickets.save(ticket);
+            publisher.publish(new KitchenRejected(prepare.orderId(), "missing_ingredients", missing));
+            log.info("Rejected order {}: missing {}", prepare.orderId(), missing);
+            return;
+        }
+        tickets.save(ticket);
         publisher.publish(new KitchenAccepted(prepare.orderId(), ticket.getId()));
         log.info("Ticket {} queued for order {}", ticket.getId(), prepare.orderId());
     }
@@ -79,6 +92,7 @@ public class Kitchen {
         var events = Ovens.tick(properties.ovens(),
                 tickets.findByStatusOrderByReceivedAtAsc(Ticket.Status.BAKING),
                 tickets.findByStatusOrderByReceivedAtAsc(Ticket.Status.QUEUED),
+                ticket -> stock.missing(ticket.getItems()),
                 Instant.now(clock));
         events.forEach(event -> {
             publisher.publish(event);

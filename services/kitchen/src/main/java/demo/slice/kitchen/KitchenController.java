@@ -40,11 +40,13 @@ class KitchenController {
     }
 
     record TicketView(UUID id, UUID orderId, List<OrderItem> items, Ticket.Status status, Integer oven,
-            long bakeMillis, Instant receivedAt, Instant startedAt, Instant readyAt, Instant pickedUpAt) {
+            long bakeMillis, Instant receivedAt, Instant startedAt, Instant readyAt, Instant pickedUpAt,
+            List<String> missingIngredients, Instant rejectedAt) {
 
         static TicketView of(Ticket t) {
             return new TicketView(t.getId(), t.getOrderId(), t.getItems(), t.getStatus(), t.getOven(),
-                    t.getBakeMillis(), t.getReceivedAt(), t.getStartedAt(), t.getReadyAt(), t.getPickedUpAt());
+                    t.getBakeMillis(), t.getReceivedAt(), t.getStartedAt(), t.getReadyAt(), t.getPickedUpAt(),
+                    t.getMissingIngredients(), t.getRejectedAt());
         }
     }
 }

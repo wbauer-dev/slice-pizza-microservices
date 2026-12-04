@@ -30,6 +30,18 @@ public sealed interface Event extends PizzaMessage {
     record KitchenReady(UUID orderId) implements Event {
     }
 
+    /**
+     * An ingredient ran out or is back. Not about a single order; the catalog uses it to mark pizzas as sold out.
+     * Its type "kitchen.stock.changed" deliberately has three words, so "kitchen.*" bindings do not match it.
+     */
+    record IngredientStockChanged(String ingredient, boolean available, Instant at) implements Event {
+
+        @Override
+        public UUID orderId() {
+            return null;
+        }
+    }
+
     // delivery
     record DeliveryAssigned(UUID orderId, String courierId, String courierName, String customerId) implements Event {
     }

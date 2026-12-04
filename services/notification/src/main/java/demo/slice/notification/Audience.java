@@ -5,6 +5,7 @@ import demo.slice.contracts.Event.DeliveryAssigned;
 import demo.slice.contracts.Event.DeliveryDelivered;
 import demo.slice.contracts.Event.DeliveryPickedUp;
 import demo.slice.contracts.Event.DeliveryPosition;
+import demo.slice.contracts.Event.IngredientStockChanged;
 import demo.slice.contracts.Event.KitchenAccepted;
 import demo.slice.contracts.Event.KitchenReady;
 import demo.slice.contracts.Event.KitchenRejected;
@@ -36,6 +37,7 @@ final class Audience {
             case KitchenRejected e -> null;
             case KitchenStarted e -> null;
             case KitchenReady e -> null;
+            case IngredientStockChanged e -> null;
         });
     }
 
@@ -43,13 +45,14 @@ final class Audience {
         return customerOf(event).map(customerId::equals).orElse(false);
     }
 
-    /** The kitchen board refreshes on kitchen events, pick-ups and order changes (e.g. cancellations). */
+    /** The kitchen board refreshes on kitchen events (incl. stock), pick-ups and order changes (e.g. cancellations). */
     static boolean forKitchen(Event event) {
         return switch (event) {
             case KitchenAccepted e -> true;
             case KitchenRejected e -> true;
             case KitchenStarted e -> true;
             case KitchenReady e -> true;
+            case IngredientStockChanged e -> true;
             case DeliveryPickedUp e -> true;
             case OrderStatusChanged e -> true;
             default -> false;

@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
-import { ArrowLeft, Bike, CreditCard, MapPin, XCircle } from "lucide-react";
+import { ArrowLeft, Bike, Check, CreditCard, MapPin, RotateCcw, Undo2, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { PizzaIllustration } from "../../components/PizzaIllustration";
 import { useLang } from "../../i18n";
 import { ApiError } from "../../lib/api";
 import { useLiveStatus } from "../../lib/live";
-import { formatDateTime, shortId } from "../../lib/time";
+import { ingredientList } from "../../lib/ingredients";
+import { formatDateTime, formatTime, shortId } from "../../lib/time";
 import { cn, formatPrice, pick } from "../../lib/utils";
 import { OrderProgress } from "./OrderProgress";
 import { OrderStatusBadge } from "./OrderStatusBadge";
@@ -47,11 +48,9 @@ export function OrderPage() {
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
           <StatusStage order={o} />
-          {o.status !== "CANCELLED" && (
-            <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-stone-200/70">
-              <OrderProgress order={o} />
-            </div>
-          )}
+          <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-stone-200/70">
+            {o.cancelReason ? <OrderTimeline order={o} /> : <OrderProgress order={o} />}
+          </div>
         </div>
 
         <aside className="h-fit space-y-5 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-stone-200/70">
@@ -89,6 +88,7 @@ export function OrderPage() {
 /** The big picture at the top: what is happening to the pizza right now. */
 function StatusStage({ order }: { order: Order }) {
   const { t } = useTranslation();
+  const lang = useLang();
   const first = order.items[0];
   const cancelled = order.status === "CANCELLED";
   const baking = order.status === "PREPARING";
@@ -97,7 +97,7 @@ function StatusStage({ order }: { order: Order }) {
     <div
       className={cn(
         "relative overflow-hidden rounded-3xl p-8 text-center shadow-sm ring-1",
-        cancelled ? "bg-stone-100 ring-stone-200" : "bg-gradient-to-br from-dough via-white to-brand-50 ring-stone-200/70",
+        order.cancelReason ? "bg-stone-100 ring-stone-200" : "bg-gradient-to-br from-dough via-white to-brand-50 ring-stone-200/70",
       )}
     >
       <div className="relative mx-auto size-44">
@@ -111,13 +111,22 @@ function StatusStage({ order }: { order: Order }) {
             "relative size-full transition-all duration-700",
             baking && "motion-safe:animate-[spin_12s_linear_infinite]",
             order.status === "PAYMENT_PENDING" && "scale-90 opacity-60",
-            cancelled && "opacity-40 grayscale",
+            order.cancelReason && "opacity-40 grayscale",
           )}
         />
         {cancelled && <XCircle className="absolute -right-2 -top-2 size-10 text-brand-600" aria-hidden />}
+        {order.status === "REFUND_PENDING" && (
+          <RotateCcw className="absolute -right-2 -top-2 size-10 animate-spin text-brand-500 [animation-direction:reverse]" aria-hidden />
+        )}
       </div>
       <h2 className="mt-6 font-display text-2xl font-semibold text-crust">{t(`order.headline.${order.status}`)}</h2>
-      {order.cancelReason && <p className="mx-auto mt-2 max-w-md text-stone-600">{t(`order.cancel.${order.cancelReason}`)}</p>}
+      {order.cancelReason && (
+        <p className="mx-auto mt-2 max-w-md text-stone-600">
+          {t(`order.cancel.${order.cancelReason}${order.status === "REFUND_PENDING" ? "_PENDING" : ""}`, {
+            list: ingredientList(order.missingIngredients, t, lang),
+          })}
+        </p>
+      )}
     </div>
   );
 }
@@ -130,6 +139,41 @@ function Detail({ icon, label, value }: { icon: ReactNode; label: string; value:
         <span className="text-stone-400">{icon}</span>
         {value}
       </p>
+    </div>
+  );
+}
+
+/** For orders that left the happy path: the actual sequence of steps, including the compensation. */
+function OrderTimeline({ order }: { order: Order }) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  const compensated = order.history.some((h) => h.status === "REFUND_PENDING");
+  return (
+    <div>
+      <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500">{t("order.timelineTitle")}</h2>
+      <ol className="mt-4 space-y-0">
+        {order.history.map((step, i) => {
+          const undo = step.status === "REFUND_PENDING" || step.status === "CANCELLED";
+          return (
+            <li key={i} className="relative flex gap-3 pb-5 last:pb-0">
+              {i < order.history.length - 1 && <span aria-hidden className="absolute left-[11px] top-6 h-full w-0.5 bg-stone-200" />}
+              <span
+                className={cn(
+                  "relative z-10 mt-0.5 grid size-6 shrink-0 place-items-center rounded-full",
+                  undo ? "bg-brand-100 text-brand-700" : "bg-emerald-100 text-emerald-700",
+                )}
+              >
+                {undo ? <Undo2 className="size-3.5" /> : <Check className="size-3.5" />}
+              </span>
+              <div className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3">
+                <span className="text-sm font-semibold text-crust">{t(`order.timeline.${step.status}`)}</span>
+                <span className="text-xs tabular-nums text-stone-500">{formatTime(step.at, lang)}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {compensated && <p className="mt-4 rounded-xl bg-stone-50 p-3 text-xs text-stone-600">{t("order.compensation")}</p>}
     </div>
   );
 }

@@ -20,6 +20,7 @@ export type Order = {
   id: string;
   status: OrderStatus;
   cancelReason: CancelReason | null;
+  missingIngredients: string[] | null;
   customerName: string;
   items: { pizzaId: string; name: Localized; toppings: string[]; unitPriceCents: number; quantity: number }[];
   totalCents: number;

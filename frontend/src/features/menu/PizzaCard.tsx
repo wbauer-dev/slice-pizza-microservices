@@ -4,6 +4,7 @@ import { PizzaIllustration } from "../../components/PizzaIllustration";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { useLang } from "../../i18n";
+import { ingredientList } from "../../lib/ingredients";
 import { cn, formatPrice, pick } from "../../lib/utils";
 import { useCart } from "../cart/cartStore";
 import { QuantityStepper } from "../cart/QuantityStepper";
@@ -48,6 +49,11 @@ export function PizzaCard({ pizza }: { pizza: Pizza }) {
         </span>
       </div>
       <p className="mt-1.5 flex-1 text-sm leading-relaxed text-stone-600">{pick(pizza.description, lang)}</p>
+      {!pizza.available && pizza.missingIngredients?.length > 0 && (
+        <p className="mt-2 text-sm font-semibold text-brand-700">
+          {t("menu.missing", { list: ingredientList(pizza.missingIngredients, t, lang) })}
+        </p>
+      )}
 
       <div className="mt-4 flex min-h-10 items-center justify-between gap-3">
         <PizzaTags tags={pizza.tags} />
