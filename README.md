@@ -55,8 +55,8 @@ The first build downloads all dependencies and takes a few minutes. When everyth
 The full stack needs about 6 GB of RAM for Docker. All credentials in this repository are demo credentials
 for local use only.
 
-**Maps behind a firewall:** the maps load OpenStreetMap tiles by default. If those are blocked or unreachable,
-the maps switch by themselves to an offline view (grid and distance rings; couriers, routes and ETA work as
+**Maps behind a firewall:** the maps load OpenStreetMap tiles by default (OSM requires a Referer, which the app
+sends). If the tiles are blocked or unreachable, the maps switch by themselves to an offline view (grid and distance rings; couriers, routes and ETA work as
 usual). To use a tile server your network allows, or to go offline right away:
 
 ```bash

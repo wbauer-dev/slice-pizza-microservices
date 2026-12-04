@@ -72,6 +72,8 @@ function WatchedTiles({ url, attribution, onBlocked }: { url: string; attributio
       url={url}
       attribution={attribution}
       maxZoom={19}
+      // tile servers like OpenStreetMap require a Referer; never depend on the page's referrer policy for that
+      referrerPolicy="strict-origin-when-cross-origin"
       eventHandlers={{
         tileload: () => {
           loaded.current = true;

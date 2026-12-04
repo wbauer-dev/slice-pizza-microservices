@@ -26,3 +26,18 @@ for (const [name, block] of [
     await expect(page.getByText(/Lieferung an: Kartenpunkt/)).toBeVisible();
   });
 }
+
+test("tile requests carry a Referer, as OpenStreetMap's tile usage policy requires", async ({ page, context }) => {
+  const referers: (string | undefined)[] = [];
+  // stub the tile server: no dependency on OSM, just look at what the browser sends
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
+  await context.route(/tile\.openstreetmap\.org/, async (route) => {
+    referers.push(route.request().headers()["referer"]);
+    await route.fulfill({ status: 200, contentType: "image/png", body: png });
+  });
+  await checkoutWithMap(page);
+
+  await expect.poll(() => referers.length).toBeGreaterThan(0);
+  expect(new Set(referers)).toEqual(new Set(["http://localhost:8080/"]));
+  await expect(page.getByText("Offline-Karte")).toHaveCount(0);
+});

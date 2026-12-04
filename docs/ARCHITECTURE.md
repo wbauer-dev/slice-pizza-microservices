@@ -339,7 +339,11 @@ All credentials in this repo (`.env`, realm export) are **demo credentials**, do
   environment. If tiles fail or none arrive within 5 s (blocked by a proxy, no internet), the map switches to an
   offline view: a grid that pans and zooms with the map, plus 1–4 km rings around the pizzeria. The switch is
   remembered for the browser session. Markers, routes, the live courier and the ETA work the same either way.
-  (Lesson learned: OpenStreetMap was blocked on the first demo machine.)
+- **Lesson learned (Referer):** OpenStreetMap's tile usage policy requires a `Referer`. Spring Security's default
+  `Referrer-Policy: no-referrer` on the gateway stripped it, and OSM answered every tile with a "403 Access
+  blocked" *image*. Because that image loads like any tile, the fallback above could not notice. The gateway now
+  sends `strict-origin-when-cross-origin` (third parties see only the origin), and the tile layer sets that policy
+  itself. An end-to-end test checks that tile requests carry the Referer.
 
 | Route | View | Access |
 |---|---|---|

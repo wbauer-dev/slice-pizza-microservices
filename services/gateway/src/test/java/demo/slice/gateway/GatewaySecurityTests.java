@@ -92,4 +92,11 @@ class GatewaySecurityTests {
                 .expectStatus().isOk()
                 .expectBody().jsonPath("$.map.tileUrl").isEqualTo("https://tile.openstreetmap.org/{z}/{x}/{y}.png");
     }
+
+    @Test
+    void pagesKeepTheOriginAsRefererForThirdParties() {
+        // OpenStreetMap blocks tile requests without a Referer ("403 Access blocked" tiles)
+        client.get().uri("/api/me").exchange()
+                .expectHeader().valueEquals("Referrer-Policy", "strict-origin-when-cross-origin");
+    }
 }
