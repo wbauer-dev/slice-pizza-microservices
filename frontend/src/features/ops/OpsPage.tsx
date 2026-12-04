@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Activity, ExternalLink, Gauge, Inbox, Radio, Rocket, ShieldAlert, Trash2, Waypoints } from "lucide-react";
+import { Activity, ExternalLink, Gauge, Inbox, Radio, Rocket, Send, ShieldAlert, Trash2, Waypoints } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -188,6 +188,18 @@ function HealthPanel() {
             <p className="mt-0.5 text-xs tabular-nums text-stone-500">
               {service.status === "UP" ? `${service.millis} ms` : t("ops.down")}
             </p>
+            {service.outboxPending !== null && (
+              <p
+                title={t("ops.outboxHint")}
+                className={cn(
+                  "mt-1 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
+                  service.outboxPending > 0 ? "bg-amber-200 text-amber-900" : "bg-white/70 text-stone-500",
+                )}
+              >
+                <Send className="size-3" />
+                {t("ops.outbox", { count: service.outboxPending })}
+              </p>
+            )}
           </div>
         ))}
       </div>

@@ -216,9 +216,24 @@ All payloads are Java records in the shared module `libs/contracts`.
 - **Retries and dead-lettering:** 3 attempts with exponential backoff in the listener, then the message is
   rejected and goes to `<queue>.dlq` (visible in the RabbitMQ UI and in the ops panel).
 - **Prefetch 1** on work queues, so that stopping a service leaves messages *visibly* in the queue.
-- **Publishing after commit:** in v1 the service publishes after the DB transaction commits. The gap
-  (DB committed, publish failed) is documented and closed later with a **transactional outbox** in the
-  order service.
+- **Transactional outbox** (order, payment, kitchen, delivery): `PizzaPublisher` writes each message into the
+  service's own `outbox_message` table, in the same transaction as the business change and the
+  `processed_message` row. Either everything is committed or nothing is. There is no gap any more between
+  "DB committed" and "message sent", and a rolled-back transaction never sends anything.
+  - **Relay:** `OutboxRelay` publishes pending rows in order with **publisher confirms** and only then marks them
+    as sent. It is woken right after each commit (no added latency) and also polls every second as a safety net.
+    Rows are claimed with `FOR UPDATE SKIP LOCKED`, so several instances can relay concurrently.
+  - **Broker down:** while RabbitMQ is unreachable, orders are still accepted. Messages wait in the outbox, the
+    relay backs off (1 s → 30 s), and the backlog drains once the broker is back. It is visible in the ops panel
+    (`/actuator/health/outbox` per service) and on the dashboard (`pizza_outbox_pending`).
+  - **Duplicates:** the message id is fixed when the row is written. If the relay sends a row twice (crash
+    between confirm and mark), the idempotent consumers drop the duplicate: at-least-once delivery,
+    effectively-once processing.
+  - **Traces:** the W3C `traceparent` is stored with the row and restored when publishing. The consumer's spans
+    stay in the original trace, and every relay attempt is visible as an `outbox relay …` span.
+  - **Exception:** `delivery.position` skips the outbox. Positions are transient (TTL 5 s) and superseded within a
+    second, so writing about three rows per second for them would buy nothing. Catalog only consumes and has the
+    outbox switched off (`slice.messaging.outbox.enabled=false`).
 
 ---
 
@@ -227,7 +242,7 @@ All payloads are Java records in the shared module `libs/contracts`.
 | Module | Contents |
 |---|---|
 | `libs/contracts` | Plain Java records, no dependencies. Sealed interfaces `Command` / `Event` (so consumers can `switch` exhaustively), enums, `MessageTypes` (type name = routing key = `__TypeId__`), queue and exchange names |
-| `libs/platform` | Spring Boot auto-configuration every service uses: `slice-defaults.yml` (lowest-precedence defaults for security, RabbitMQ, observability via an `EnvironmentPostProcessor`), JSON message converter with logical type ids, exchange declarations, `Topology`, `PizzaPublisher` (sends after commit; one `pizza.publish` observation per message, tagged with type and order id), `ProcessedMessages` (idempotency), actuator span filter, `logback-spring.xml` with the OpenTelemetry appender (logs → Loki) |
+| `libs/platform` | Spring Boot auto-configuration every service uses: `slice-defaults.yml` (lowest-precedence defaults for security, RabbitMQ, observability via an `EnvironmentPostProcessor`), JSON message converter with logical type ids, exchange declarations, `Topology`, `PizzaPublisher` (one `pizza.publish` observation per message, tagged with type and order id), transactional outbox (`OutboxStore`, `OutboxRelay`, health indicator, `pizza.outbox.pending` gauge), `ProcessedMessages` (idempotency), actuator span filter, `logback-spring.xml` with the OpenTelemetry appender (logs → Loki) |
 
 ## 7. Security (Keycloak)
 
@@ -289,6 +304,11 @@ the provider endpoints explicitly instead of using issuer discovery.
 | Languages | `de`, `en` (login and account pages localized) |
 | Demo users | `anna` / `pizza` (customer), `ben` / `pizza` (customer), `chef` / `pizza` (kitchen), `admin` / `pizza` (admin, kitchen, customer) |
 | Keycloak admin console | `http://localhost:8180`, `admin` / `admin` |
+| Login theme | `slice` (`infra/keycloak/themes/slice`): `keycloak.v2` templates with the app's colours, fonts and logo, a demo-user hint and texts for DE/EN. It overrides only CSS and messages, so Keycloak upgrades keep working |
+
+The realm JSON is imported only when the realm does not exist yet. For databases that already exist, the
+one-shot `keycloak-config` service applies realm settings with `kcadm.sh` on every `docker compose up`
+(idempotent), currently the login theme.
 
 ### 7.4 Authorization rules
 
@@ -482,4 +502,5 @@ Every service config defaults to `localhost` URLs. Compose overrides them with e
 | **M3** ✅ | Compensation (done 2026-12-04) | Kitchen ingredient stock with a panel on the kitchen board; rejection on arrival and before baking → refund → cancel; catalog marks pizzas sold out from stock events; compensation timeline on the order page; dead-letter walkthrough (poison message → `*.dlq`, redrive via shovel "Move messages") |
 | **M4** ✅ | Delivery (done 2026-12-04) | Delivery service (courier pool, L-route simulation, restart-safe positions); gateway route; live map on the tracking page (courier marker glides with the 1 s position stream, ETA); address pin on the checkout map. On first deploy it worked off the 16 dispatch commands that had waited in RabbitMQ since M2 |
 | **M5** ✅ | Ops and observability (done 2026-12-04) | Ops panel (health probes, queues with DLQ purge, courier map, live message bus with trace links, rush hour); logs to Loki; business metrics; `order.id` on every publish span; provisioned Grafana dashboard; Playwright end-to-end suite; README with screenshots and demo script |
-| later | Optional | Transactional outbox; per-service RabbitMQ users; Keycloak login theme; GraalVM native images |
+| after M5 ✅ | Additions (done 2026-12-04) | Transactional outbox in all publishing services (with broker-outage test); Keycloak login theme `slice`; offline map fallback and Referer fix |
+| later | Optional | Per-service RabbitMQ users; GraalVM native images |

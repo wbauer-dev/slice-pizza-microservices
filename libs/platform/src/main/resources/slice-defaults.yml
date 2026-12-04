@@ -29,6 +29,8 @@ spring:
     port: 5672
     username: ${RABBITMQ_USER:pizza}
     password: ${RABBITMQ_PASSWORD:pizza}
+    connection-timeout: 5s
+    publisher-confirm-type: simple # the outbox relay waits for the broker's confirm before marking a row as sent
     template:
       observation-enabled: true # trace context travels in message headers
     listener:
@@ -51,6 +53,7 @@ management:
     health:
       probes:
         enabled: true
+      show-details: always # e.g. /actuator/health/outbox → pending messages (services are not exposed to the host)
   observations:
     enable:
       spring.security: false # filter-chain spans are noise in this demo

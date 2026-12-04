@@ -14,9 +14,16 @@ React 19 + Tailwind 4 · one `docker compose up`.
 | ![Ovens, queue and stock](docs/images/kitchen.jpg) | ![Business, messaging and service metrics](docs/images/grafana.jpg) |
 
 <details>
-<summary><b>Ops panel</b> (admin): health, queues, couriers, live message bus with trace links</summary>
+<summary><b>Ops panel</b> (admin): health, outbox backlog, queues, couriers, live message bus with trace links</summary>
 
 ![Ops panel](docs/images/ops.jpg)
+
+</details>
+
+<details>
+<summary><b>Login</b>: Keycloak with the Slice theme</summary>
+
+![Keycloak login page with the Slice theme](docs/images/login.jpg)
 
 </details>
 
@@ -77,7 +84,10 @@ RabbitMQ UI in tabs.
    gets updates through Server-Sent Events; nobody polls.
 2. **Load (1 min).** *Ops:* press **Rush hour**. Watch the queue table, the live message bus and the courier
    map; *Kitchen:* the queue fills, three ovens work in parallel.
-3. **Resilience (2 min).** `docker compose stop kitchen`, then order again. The ops panel shows
+3. **Resilience (3 min).** `docker compose stop rabbitmq`, then order: the order is still accepted. Its
+   messages wait in the **transactional outbox** (ops panel: *Outbox* on the order service).
+   `docker compose start rabbitmq` and the order continues by itself; Grafana shows the relay's retries inside
+   the order's trace. Then `docker compose stop kitchen` and order again. The ops panel shows
    `kitchen.commands` turning yellow: messages wait, no consumer. The order stays *paid*.
    `docker compose start kitchen` and the backlog is baked. Then `docker compose stop catalog`: the menu shows a
    friendly error and checkout fails fast with 503 (circuit breaker), while orders in flight are unaffected.

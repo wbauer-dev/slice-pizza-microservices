@@ -36,7 +36,8 @@ class OpsController {
     @GetMapping("/health")
     Flux<ServiceHealth> health() {
         Flux<ServiceHealth> services = Flux.fromIterable(properties.health().entrySet())
-                .flatMapSequential(service -> probe(service.getKey(), web.get().uri(service.getValue())));
+                .flatMapSequential(service -> probe(service.getKey(), web.get().uri(service.getValue()))
+                        .zipWith(outboxPending(service.getValue()), ServiceHealth::withOutbox));
         Mono<ServiceHealth> rabbitmq = probe("rabbitmq", rabbit().get().uri(management("/api/health/checks/alarms")));
         return services.concatWith(rabbitmq);
     }
@@ -75,19 +76,39 @@ class OpsController {
         return URI.create(properties.rabbitmq().url() + pathAndQuery);
     }
 
+    /**
+     * Messages waiting in the service's transactional outbox ({@code /actuator/health/outbox}, next to the
+     * readiness URL); -1 for services without an outbox or when unreachable.
+     */
+    private Mono<Long> outboxPending(URI readinessUrl) {
+        URI outboxUrl = URI.create(readinessUrl.toString().replace("/actuator/health/readiness", "/actuator/health/outbox"));
+        if (outboxUrl.equals(readinessUrl)) {
+            return Mono.just(-1L);
+        }
+        return web.get().uri(outboxUrl).retrieve().bodyToMono(JsonNode.class)
+                .timeout(PROBE_TIMEOUT)
+                .map(health -> health.path("details").path("pending").asLong(-1))
+                .onErrorReturn(-1L);
+    }
+
     private static Mono<ServiceHealth> probe(String name, WebClient.RequestHeadersSpec<?> request) {
         long start = System.nanoTime();
         return request.retrieve().toBodilessEntity()
                 .timeout(PROBE_TIMEOUT)
-                .map(response -> new ServiceHealth(name, "UP", elapsedMillis(start)))
-                .onErrorResume(e -> Mono.just(new ServiceHealth(name, "DOWN", elapsedMillis(start))));
+                .map(response -> new ServiceHealth(name, "UP", elapsedMillis(start), null))
+                .onErrorResume(e -> Mono.just(new ServiceHealth(name, "DOWN", elapsedMillis(start), null)));
     }
 
     private static long elapsedMillis(long start) {
         return (System.nanoTime() - start) / 1_000_000;
     }
 
-    record ServiceHealth(String name, String status, long millis) {
+    /** @param outboxPending messages waiting in the transactional outbox; null if the service has none */
+    record ServiceHealth(String name, String status, long millis, Long outboxPending) {
+
+        ServiceHealth withOutbox(Long pending) {
+            return new ServiceHealth(name, status, millis, pending == null || pending < 0 ? null : pending);
+        }
     }
 
     record QueueView(String name, long messages, long ready, long unacked, int consumers, boolean exclusive,

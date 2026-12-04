@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import type { CourierView } from "../delivery/deliveryApi";
 
-export type ServiceHealth = { name: string; status: "UP" | "DOWN"; millis: number };
+export type ServiceHealth = { name: string; status: "UP" | "DOWN"; millis: number; outboxPending: number | null };
 export type QueueView = {
   name: string;
   messages: number;

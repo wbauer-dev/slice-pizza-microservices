@@ -272,7 +272,9 @@
       "keycloak": "Keycloak Admin"
     },
     "rushHour": "Rush Hour ({{count}} Bestellungen)",
-    "rushHourProgress": "{{sent}}/{{count}} gesendet …"
+    "rushHourProgress": "{{sent}}/{{count}} gesendet …",
+    "outbox": "Outbox: {{count}}",
+    "outboxHint": "Nachrichten, die geschrieben, aber von RabbitMQ noch nicht bestätigt sind (transaktionale Outbox). Steigt, wenn RabbitMQ weg ist, und läuft danach von selbst leer."
   },
   "map": {
     "offline": "Offline-Karte – Kartenkacheln nicht erreichbar"

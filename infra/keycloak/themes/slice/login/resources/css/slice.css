@@ -1,0 +1,197 @@
+/*
+ * Slice look for Keycloak's login pages (on top of keycloak.v2 / PatternFly 5).
+ * Same palette and fonts as the app: cream, tomato red, dark crust brown; Fraunces and Inter.
+ */
+@font-face {
+  font-family: "Fraunces";
+  src: url("../fonts/fraunces.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("../fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --slice-cream: #fbf6ee;
+  --slice-dough: #f6e7cf;
+  --slice-crust: #3b2416;
+  --slice-tomato: #d63b17;
+  --slice-tomato-dark: #b22d12;
+  --slice-tomato-light: #ffe4da;
+  --keycloak-card-top-color: transparent;
+
+  --pf-v5-global--FontFamily--text: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --pf-v5-global--FontFamily--heading: "Fraunces", ui-serif, Georgia, serif;
+  --pf-v5-global--primary-color--100: var(--slice-tomato);
+  --pf-v5-global--primary-color--200: var(--slice-tomato-dark);
+  --pf-v5-global--link--Color: var(--slice-tomato-dark);
+  --pf-v5-global--link--Color--hover: var(--slice-tomato);
+  --pf-v5-global--BorderRadius--sm: 12px;
+}
+
+/* ------------------------------------------------------------------ page */
+.login-pf body,
+body#keycloak-bg {
+  background:
+    url("../img/pizza.svg") no-repeat calc(100% + 18rem) calc(100% + 16rem) / 46rem auto fixed,
+    radial-gradient(60rem 40rem at 15% 10%, #ffe9dc 0%, transparent 60%),
+    var(--slice-cream);
+  color: var(--slice-crust);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-pf body,
+  body#keycloak-bg {
+    animation: slice-pizza-in 900ms ease-out both;
+  }
+}
+@keyframes slice-pizza-in {
+  from { background-position: calc(100% + 26rem) calc(100% + 22rem), 0 0, 0 0; }
+}
+
+.pf-v5-c-login {
+  --pf-v5-c-login--PaddingTop: 6vh;
+}
+
+/* ------------------------------------------------------------------ brand */
+#kc-header-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: "Fraunces", ui-serif, Georgia, serif;
+  font-size: 2.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--slice-crust);
+  text-transform: none;
+}
+#kc-header-wrapper::before {
+  content: "";
+  width: 3rem;
+  height: 3rem;
+  background: url("../img/slice.svg") no-repeat center / contain;
+  transform: rotate(-12deg);
+}
+#kc-header {
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ card */
+.pf-v5-c-login__main {
+  background: #ffffff;
+  border-radius: 28px;
+  box-shadow: 0 24px 48px -24px rgba(59, 36, 22, 0.28), 0 0 0 1px rgba(214, 211, 209, 0.7);
+  overflow: hidden;
+}
+.pf-v5-c-login__main-header {
+  border-top: none;
+  padding-top: 2rem;
+}
+#kc-page-title,
+.pf-v5-c-login__main-header .pf-v5-c-title {
+  font-family: "Fraunces", ui-serif, Georgia, serif;
+  font-weight: 650;
+  font-size: 1.75rem;
+  color: var(--slice-crust);
+}
+
+/* ------------------------------------------------------------------ form */
+.pf-v5-c-form__label-text {
+  font-weight: 600;
+  color: var(--slice-crust);
+}
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BorderRadius: 12px;
+  --pf-v5-c-form-control--before--BorderColor: #e7e5e4;
+  --pf-v5-c-form-control--after--BorderColor: transparent;
+  --pf-v5-c-form-control--hover--after--BorderColor: var(--slice-tomato);
+  --pf-v5-c-form-control--focus--after--BorderColor: var(--slice-tomato);
+  border-radius: 12px;
+}
+.pf-v5-c-form-control:focus-within {
+  box-shadow: 0 0 0 3px var(--slice-tomato-light);
+}
+
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--slice-tomato);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--slice-tomato-dark);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--slice-tomato-dark);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--slice-tomato-dark);
+  border-radius: 999px;
+  padding-block: 0.75rem;
+  font-weight: 650;
+  box-shadow: 0 6px 16px -8px rgba(178, 45, 18, 0.6);
+}
+.pf-v5-c-button.pf-m-secondary,
+.pf-v5-c-button.pf-m-control {
+  border-radius: 999px;
+}
+.pf-v5-c-check__input {
+  accent-color: var(--slice-tomato);
+}
+
+/* demo hint below the form; the text follows the page language (no template override needed) */
+:root { --slice-demo-hint: "Demo users: anna · ben · chef · admin — password: pizza"; }
+html[lang="de"] { --slice-demo-hint: "Demo-Zugänge: anna · ben · chef · admin – Passwort: pizza"; }
+#kc-form-login::after {
+  content: var(--slice-demo-hint);
+  display: block;
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: var(--slice-dough);
+  color: #6b4e37;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ language switcher, footer */
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control {
+  --pf-v5-c-form-control--BorderRadius: 999px;
+  border-radius: 999px;
+}
+.pf-v5-c-login__main-footer-band {
+  background: transparent;
+  border-top: 1px solid #f1ede8;
+}
+
+/* ------------------------------------------------------------------ fine-tuning PatternFly defaults */
+/* PatternFly colours the login header for dark backgrounds */
+#kc-header,
+#kc-header-wrapper,
+#kc-header-wrapper * {
+  color: var(--slice-crust) !important;
+}
+
+/* focus: one soft tomato ring instead of the browser outline plus PatternFly's blue underline */
+.pf-v5-c-form-control > input:focus,
+.pf-v5-c-form-control > select:focus {
+  outline: none;
+}
+.pf-v5-c-form-control::after {
+  border-color: transparent !important;
+}
+.pf-v5-c-form-control:focus-within::before {
+  border-color: var(--slice-tomato) !important;
+}
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  border-radius: 0 12px 12px 0;
+}
+.pf-v5-c-input-group .pf-v5-c-input-group__item:first-child .pf-v5-c-form-control {
+  border-radius: 12px 0 0 12px;
+}
+
+/* language switcher as a pill */
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control::before {
+  border-radius: 999px;
+}
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  border-radius: inherit;
+}

@@ -72,7 +72,8 @@ services:
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
     volumes:
-      - ./infra/keycloak:/opt/keycloak/data/import:ro
+      - ./infra/keycloak/realm-pizza.json:/opt/keycloak/data/import/realm-pizza.json:ro
+      - ./infra/keycloak/themes/slice:/opt/keycloak/themes/slice:ro # login theme
     ports:
       - "8180:8080"
     depends_on:
@@ -92,6 +93,21 @@ services:
       timeout: 5s
       retries: 30
       start_period: 20s
+
+  # Realm settings for databases that already exist: the realm JSON is imported only once, on first start.
+  # Runs after Keycloak is healthy, applies the settings idempotently and exits.
+  keycloak-config:
+    image: quay.io/keycloak/keycloak:26.8
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - >-
+        /opt/keycloak/bin/kcadm.sh config credentials --server http://keycloak:8080 --realm master --user admin --password admin &&
+        /opt/keycloak/bin/kcadm.sh update realms/pizza -s loginTheme=slice -s 'displayNameHtml=<b>Slice</b>' &&
+        echo "realm pizza: login theme 'slice'"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    restart: "no"
 
   lgtm:
     image: grafana/otel-lgtm:0.42.0

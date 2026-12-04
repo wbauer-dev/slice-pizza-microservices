@@ -1,33 +1,52 @@
 {
   "realm": "pizza",
   "displayName": "Slice",
-  "displayNameHtml": "<b>Slice</b> 🍕",
+  "displayNameHtml": "<b>Slice</b>",
   "enabled": true,
+  "loginTheme": "slice",
   "registrationAllowed": true,
   "registrationEmailAsUsername": false,
   "loginWithEmailAllowed": true,
   "resetPasswordAllowed": false,
   "rememberMe": true,
   "internationalizationEnabled": true,
-  "supportedLocales": ["de", "en"],
+  "supportedLocales": [
+    "de",
+    "en"
+  ],
   "defaultLocale": "en",
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 36000,
   "ssoSessionMaxLifespan": 36000,
   "roles": {
     "realm": [
-      { "name": "customer", "description": "Can order pizza and follow own orders" },
-      { "name": "kitchen", "description": "Sees and works the kitchen board" },
-      { "name": "admin", "description": "Ops panel, ingredient stock, sees all orders" },
+      {
+        "name": "customer",
+        "description": "Can order pizza and follow own orders"
+      },
+      {
+        "name": "kitchen",
+        "description": "Sees and works the kitchen board"
+      },
+      {
+        "name": "admin",
+        "description": "Ops panel, ingredient stock, sees all orders"
+      },
       {
         "name": "default-roles-pizza",
         "description": "Roles every new user gets",
         "composite": true,
-        "composites": { "realm": ["customer"] }
+        "composites": {
+          "realm": [
+            "customer"
+          ]
+        }
       }
     ]
   },
-  "defaultRole": { "name": "default-roles-pizza" },
+  "defaultRole": {
+    "name": "default-roles-pizza"
+  },
   "clients": [
     {
       "clientId": "pizza-gateway",
@@ -44,8 +63,13 @@
       "frontchannelLogout": true,
       "rootUrl": "http://localhost:8080",
       "baseUrl": "/",
-      "redirectUris": ["http://localhost:8080/*", "http://localhost:5173/*"],
-      "webOrigins": ["+"],
+      "redirectUris": [
+        "http://localhost:8080/*",
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:8080/*##http://localhost:5173/*"
@@ -87,9 +111,21 @@
       "emailVerified": true,
       "firstName": "Anna",
       "lastName": "Demo",
-      "attributes": { "locale": ["de"] },
-      "credentials": [{ "type": "password", "value": "pizza", "temporary": false }],
-      "realmRoles": ["default-roles-pizza"]
+      "attributes": {
+        "locale": [
+          "de"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "pizza",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-pizza"
+      ]
     },
     {
       "username": "ben",
@@ -98,9 +134,21 @@
       "emailVerified": true,
       "firstName": "Ben",
       "lastName": "Demo",
-      "attributes": { "locale": ["en"] },
-      "credentials": [{ "type": "password", "value": "pizza", "temporary": false }],
-      "realmRoles": ["default-roles-pizza"]
+      "attributes": {
+        "locale": [
+          "en"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "pizza",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-pizza"
+      ]
     },
     {
       "username": "chef",
@@ -109,8 +157,17 @@
       "emailVerified": true,
       "firstName": "Chef",
       "lastName": "Demo",
-      "credentials": [{ "type": "password", "value": "pizza", "temporary": false }],
-      "realmRoles": ["default-roles-pizza", "kitchen"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "pizza",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-pizza",
+        "kitchen"
+      ]
     },
     {
       "username": "admin",
@@ -119,8 +176,18 @@
       "emailVerified": true,
       "firstName": "Admin",
       "lastName": "Demo",
-      "credentials": [{ "type": "password", "value": "pizza", "temporary": false }],
-      "realmRoles": ["default-roles-pizza", "kitchen", "admin"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "pizza",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-pizza",
+        "kitchen",
+        "admin"
+      ]
     }
   ]
 }
