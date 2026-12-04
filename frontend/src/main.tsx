@@ -22,6 +22,7 @@ const router = createBrowserRouter([
       { path: "checkout", lazy: async () => ({ Component: (await import("./features/checkout/CheckoutPage")).CheckoutPage }) },
       { path: "orders", lazy: async () => ({ Component: (await import("./features/orders/OrdersPage")).OrdersPage }) },
       { path: "orders/:id", lazy: async () => ({ Component: (await import("./features/orders/OrderPage")).OrderPage }) },
+      { path: "ops", lazy: async () => ({ Component: (await import("./features/ops/OpsPage")).OpsPage }) },
       { path: "kitchen", lazy: async () => ({ Component: (await import("./features/kitchen/KitchenPage")).KitchenPage }) },
       { path: "*", element: <NotFound /> },
     ],

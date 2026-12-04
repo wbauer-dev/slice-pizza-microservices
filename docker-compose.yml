@@ -98,6 +98,10 @@ services:
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      # the "Slice" dashboard (Grafana → Dashboards), next to the image's own RED and JVM dashboards
+      - ./infra/grafana/provisioning-slice.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/slice.yaml:ro
+      - ./infra/grafana/dashboards:/otel-lgtm/slice-dashboards:ro
     ports:
       - "3000:3000"   # Grafana
       - "4317:4317"   # OTLP gRPC (for services started from the IDE)
@@ -233,6 +237,13 @@ services:
       ORDER_URL: http://order:8082
       KITCHEN_URL: http://kitchen:8084
       DELIVERY_URL: http://delivery:8085
+      PAYMENT_URL: http://payment:8083 # health probe for the ops panel only
+      # Map tiles for the SPA: unset = OpenStreetMap, "none" = offline map, or any Leaflet URL template your
+      # network allows (passed through from the shell, e.g. MAP_TILE_URL=none docker compose up -d gateway)
+      MAP_TILE_URL:
+      MAP_TILE_ATTRIBUTION:
+      RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
+      KEYCLOAK_MANAGEMENT_URL: http://keycloak:9000
       NOTIFICATION_URL: http://notification:8086
       FRONTEND_URL: http://frontend:80
     ports:

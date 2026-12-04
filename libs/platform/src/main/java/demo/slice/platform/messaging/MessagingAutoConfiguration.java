@@ -2,12 +2,14 @@ package demo.slice.platform.messaging;
 
 import demo.slice.contracts.MessageTypes;
 import demo.slice.contracts.Messaging;
+import io.micrometer.observation.ObservationRegistry;
 import javax.sql.DataSource;
 import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.DefaultJacksonJavaTypeMapper;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -43,8 +45,9 @@ public class MessagingAutoConfiguration {
     }
 
     @Bean
-    PizzaPublisher pizzaPublisher(RabbitTemplate rabbitTemplate, @Value("${spring.application.name}") String appId) {
-        return new PizzaPublisher(rabbitTemplate, appId);
+    PizzaPublisher pizzaPublisher(RabbitTemplate rabbitTemplate, @Value("${spring.application.name}") String appId,
+            ObjectProvider<ObservationRegistry> observations) {
+        return new PizzaPublisher(rabbitTemplate, appId, observations.getIfAvailable(() -> ObservationRegistry.NOOP));
     }
 
     @Configuration(proxyBeanMethods = false)

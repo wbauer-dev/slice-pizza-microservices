@@ -10,6 +10,8 @@ interface CourierRepository extends JpaRepository<Courier, String> {
     List<Courier> findAllByOrderByIdAsc();
 
     Optional<Courier> findByDeliveryId(UUID deliveryId);
+
+    long countByStatus(Courier.Status status);
 }
 
 interface DeliveryRepository extends JpaRepository<Delivery, UUID> {
@@ -19,4 +21,6 @@ interface DeliveryRepository extends JpaRepository<Delivery, UUID> {
     Optional<Delivery> findByOrderId(UUID orderId);
 
     boolean existsByOrderId(UUID orderId);
+
+    long countByStatus(Delivery.Status status);
 }

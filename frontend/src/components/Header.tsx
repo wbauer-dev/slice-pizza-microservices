@@ -39,6 +39,7 @@ function MainNav() {
     { to: "/", label: t("nav.menu"), show: true },
     { to: "/orders", label: t("nav.orders"), show: !!me.data?.authenticated },
     { to: "/kitchen", label: t("nav.kitchen"), show: hasRole(me.data, "kitchen", "admin") },
+    { to: "/ops", label: t("nav.ops"), show: hasRole(me.data, "admin") },
   ].filter((l) => l.show);
 
   return (

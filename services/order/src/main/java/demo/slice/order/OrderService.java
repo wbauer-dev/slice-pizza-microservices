@@ -22,13 +22,16 @@ class OrderService {
     private final Catalog catalog;
     private final PizzaPublisher publisher;
     private final TransactionTemplate tx;
+    private final OrderMetrics metrics;
     private final Clock clock;
 
-    OrderService(OrderRepository orders, Catalog catalog, PizzaPublisher publisher, TransactionTemplate tx, Clock clock) {
+    OrderService(OrderRepository orders, Catalog catalog, PizzaPublisher publisher, TransactionTemplate tx,
+            OrderMetrics metrics, Clock clock) {
         this.orders = orders;
         this.catalog = catalog;
         this.publisher = publisher;
         this.tx = tx;
+        this.metrics = metrics;
         this.clock = clock;
     }
 
@@ -48,7 +51,9 @@ class OrderService {
             var order = Order.place(customerId, customerName, lines, address, paymentMethod, Instant.now(clock));
             orders.save(order);
             publisher.publish(new AuthorizePayment(order.getId(), customerId, order.getTotalCents(), paymentMethod));
-            publisher.publish(order.placedEvent());
+            var placed = order.placedEvent();
+            publisher.publish(placed);
+            metrics.count(placed);
             return OrderView.of(order);
         });
     }

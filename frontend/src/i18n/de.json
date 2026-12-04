@@ -7,7 +7,8 @@
     "orders": "Meine Bestellungen",
     "kitchen": "Küche",
     "live": "Live",
-    "liveHint": "Live-Verbindung aktiv: Statusänderungen kommen sofort an."
+    "liveHint": "Live-Verbindung aktiv: Statusänderungen kommen sofort an.",
+    "ops": "Ops"
   },
   "language": {
     "label": "Sprache",
@@ -161,7 +162,8 @@
       "REFUND_PENDING": "Küche lehnt ab – Erstattung angefordert",
       "CANCELLED": "Storniert"
     },
-    "compensation": "Kompensation: Die Saga macht die Zahlung rückgängig."
+    "compensation": "Kompensation: Die Saga macht die Zahlung rückgängig.",
+    "trace": "Trace in Grafana"
   },
   "orders": {
     "title": "Meine Bestellungen",
@@ -233,5 +235,46 @@
     "etaLabel": "Ankunft in",
     "seconds": "{{s}} s",
     "minutes": "{{m}} min {{s}} s"
+  },
+  "ops": {
+    "title": "Ops",
+    "subtitle": "Was gerade im System passiert – Services, Queues, Kuriere und der Nachrichtenbus live.",
+    "noAccess": "Das Ops-Panel ist nur für Admins (z. B. admin / pizza).",
+    "health": "Services",
+    "down": "nicht erreichbar",
+    "queues": "RabbitMQ-Queues",
+    "queue": "Queue",
+    "ready": "Bereit",
+    "unacked": "In Arbeit",
+    "consumers": "Consumer",
+    "inRate": "rein/s",
+    "outRate": "raus/s",
+    "exclusive": "exklusiv, SSE",
+    "noConsumer": "kein Consumer",
+    "purge": "Leeren",
+    "queueHint": "Gelb: Nachrichten warten, aber niemand konsumiert (Service gestoppt?). Rot: Dead-Letter-Queue mit Nachrichten.",
+    "couriers": "Kuriere",
+    "courierStatus": {
+      "IDLE": "wartet",
+      "ASSIGNED": "holt ab",
+      "DELIVERING": "liefert",
+      "RETURNING": "fährt zurück"
+    },
+    "feed": "Nachrichtenbus live",
+    "feedEmpty": "Noch keine Ereignisse – bestell etwas oder drück auf Rush Hour.",
+    "showPositions": "Positionen",
+    "trace": "Trace",
+    "tools": "Werkzeuge",
+    "links": {
+      "dashboard": "Grafana: Slice-Dashboard",
+      "explore": "Grafana: Traces & Logs",
+      "rabbitmq": "RabbitMQ Management",
+      "keycloak": "Keycloak Admin"
+    },
+    "rushHour": "Rush Hour ({{count}} Bestellungen)",
+    "rushHourProgress": "{{sent}}/{{count}} gesendet …"
+  },
+  "map": {
+    "offline": "Offline-Karte – Kartenkacheln nicht erreichbar"
   }
 }

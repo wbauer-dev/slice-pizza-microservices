@@ -7,7 +7,8 @@
     "orders": "My orders",
     "kitchen": "Kitchen",
     "live": "Live",
-    "liveHint": "Live connection active: status changes arrive instantly."
+    "liveHint": "Live connection active: status changes arrive instantly.",
+    "ops": "Ops"
   },
   "language": {
     "label": "Language",
@@ -161,7 +162,8 @@
       "REFUND_PENDING": "Kitchen rejected – refund requested",
       "CANCELLED": "Cancelled"
     },
-    "compensation": "Compensation: the saga undoes the payment."
+    "compensation": "Compensation: the saga undoes the payment.",
+    "trace": "Trace in Grafana"
   },
   "orders": {
     "title": "My orders",
@@ -233,5 +235,46 @@
     "etaLabel": "Arriving in",
     "seconds": "{{s}} s",
     "minutes": "{{m}} min {{s}} s"
+  },
+  "ops": {
+    "title": "Ops",
+    "subtitle": "What is happening right now – services, queues, couriers and the message bus, live.",
+    "noAccess": "The ops panel is for admins only (e.g. admin / pizza).",
+    "health": "Services",
+    "down": "unreachable",
+    "queues": "RabbitMQ queues",
+    "queue": "Queue",
+    "ready": "Ready",
+    "unacked": "In progress",
+    "consumers": "Consumers",
+    "inRate": "in/s",
+    "outRate": "out/s",
+    "exclusive": "exclusive, SSE",
+    "noConsumer": "no consumer",
+    "purge": "Purge",
+    "queueHint": "Yellow: messages wait but nobody consumes (service stopped?). Red: dead-letter queue with messages.",
+    "couriers": "Couriers",
+    "courierStatus": {
+      "IDLE": "waiting",
+      "ASSIGNED": "picking up",
+      "DELIVERING": "delivering",
+      "RETURNING": "riding back"
+    },
+    "feed": "Message bus, live",
+    "feedEmpty": "No events yet – order something or press Rush hour.",
+    "showPositions": "Positions",
+    "trace": "Trace",
+    "tools": "Tools",
+    "links": {
+      "dashboard": "Grafana: Slice dashboard",
+      "explore": "Grafana: traces & logs",
+      "rabbitmq": "RabbitMQ management",
+      "keycloak": "Keycloak admin"
+    },
+    "rushHour": "Rush hour ({{count}} orders)",
+    "rushHourProgress": "{{sent}}/{{count}} sent …"
+  },
+  "map": {
+    "offline": "Offline map – map tiles unreachable"
   }
 }

@@ -33,6 +33,8 @@
         <java.version>25</java.version>
         <spring-cloud.version>2026.0.0</spring-cloud.version>
         <springdoc.version>3.2.1</springdoc.version>
+        <!-- instrumentation release matching the OpenTelemetry SDK 1.68 that Spring Boot 4.2 manages -->
+        <opentelemetry-instrumentation.version>2.34.0-alpha</opentelemetry-instrumentation.version>
     </properties>
 
     <dependencyManagement>
@@ -43,6 +45,11 @@
                 <version>${spring-cloud.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.opentelemetry.instrumentation</groupId>
+                <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+                <version>${opentelemetry-instrumentation.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.springdoc</groupId>

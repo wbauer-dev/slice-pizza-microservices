@@ -1,2 +1,3 @@
 demo.slice.platform.messaging.MessagingAutoConfiguration
 demo.slice.platform.observability.ObservabilityAutoConfiguration
+demo.slice.platform.observability.LogExportAutoConfiguration

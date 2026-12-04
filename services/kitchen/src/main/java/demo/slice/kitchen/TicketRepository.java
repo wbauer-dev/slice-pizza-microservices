@@ -16,6 +16,8 @@ interface TicketRepository extends JpaRepository<Ticket, UUID> {
 
     boolean existsByOrderId(UUID orderId);
 
+    long countByStatus(Ticket.Status status);
+
     /** Everything the board shows: open tickets plus the ones picked up or rejected recently. */
     @Query("""
             select t from Ticket t

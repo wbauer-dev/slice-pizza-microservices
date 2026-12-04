@@ -47,12 +47,14 @@ public class OrderSaga {
     private final OrderRepository orders;
     private final PizzaPublisher publisher;
     private final ProcessedMessages processed;
+    private final OrderMetrics metrics;
     private final Clock clock;
 
-    OrderSaga(OrderRepository orders, PizzaPublisher publisher, ProcessedMessages processed, Clock clock) {
+    OrderSaga(OrderRepository orders, PizzaPublisher publisher, ProcessedMessages processed, OrderMetrics metrics, Clock clock) {
         this.orders = orders;
         this.publisher = publisher;
         this.processed = processed;
+        this.metrics = metrics;
         this.clock = clock;
     }
 
@@ -98,6 +100,7 @@ public class OrderSaga {
 
         if (changed != null) {
             publisher.publish(changed);
+            metrics.count(changed);
             log.info("Order {} {} → {}", order.getId(), changed.previousStatus(), changed.status());
         } else {
             log.debug("{} did not change order {} ({})", MessageTypes.typeOf(event), order.getId(), order.getStatus());

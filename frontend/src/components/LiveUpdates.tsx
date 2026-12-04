@@ -37,7 +37,8 @@ export function CustomerLiveUpdates() {
     queryClient.invalidateQueries({ queryKey: ["order", event.orderId] });
     queryClient.invalidateQueries({ queryKey: ["orders"] });
     const href = `/orders/${event.orderId}`;
-    if (event.previousStatus && location.pathname !== href) {
+    // no toast for the order on screen, nor on the ops panel (rush hour would flood it)
+    if (event.previousStatus && location.pathname !== href && location.pathname !== "/ops") {
       push({
         title: t(`status.${event.status}`),
         description: t("order.title", { id: shortId(event.orderId) }),

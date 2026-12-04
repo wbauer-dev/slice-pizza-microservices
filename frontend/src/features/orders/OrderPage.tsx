@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
-import { ArrowLeft, Bike, Check, CreditCard, MapPin, RotateCcw, Undo2, XCircle } from "lucide-react";
+import { ArrowLeft, Bike, Check, CreditCard, MapPin, RotateCcw, Undo2, Waypoints, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { PizzaIllustration } from "../../components/PizzaIllustration";
 import { useLang } from "../../i18n";
 import { ApiError } from "../../lib/api";
+import { hasRole, useMe } from "../../lib/auth";
+import { traceSearchUrl } from "../../lib/links";
 import { useLiveStatus } from "../../lib/live";
 import { ingredientList } from "../../lib/ingredients";
 import { formatDateTime, formatTime, shortId } from "../../lib/time";
@@ -22,6 +24,7 @@ export function OrderPage() {
   const lang = useLang();
   const order = useOrder(id);
   const live = useLiveStatus((s) => s.connected);
+  const me = useMe();
 
   if (order.isPending) return <div className="mx-auto h-[32rem] max-w-5xl animate-pulse px-4 py-10" />;
   if (order.isError) {
@@ -46,7 +49,15 @@ export function OrderPage() {
           </span>
         )}
       </div>
-      <p className="mt-1 text-sm text-stone-500">{t("order.placedAt", { time: formatDateTime(o.createdAt, lang) })}</p>
+      <p className="mt-1 flex flex-wrap items-center gap-3 text-sm text-stone-500">
+        {t("order.placedAt", { time: formatDateTime(o.createdAt, lang) })}
+        {hasRole(me.data, "admin") && (
+          <a href={traceSearchUrl(o.id)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline">
+            <Waypoints className="size-3.5" />
+            {t("order.trace")}
+          </a>
+        )}
+      </p>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">

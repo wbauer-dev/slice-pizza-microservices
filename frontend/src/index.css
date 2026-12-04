@@ -67,3 +67,6 @@
 .leaflet-zoom-anim .courier-marker {
   transition: none;
 }
+.slice-map-offline .leaflet-container {
+  background: var(--color-cream);
+}

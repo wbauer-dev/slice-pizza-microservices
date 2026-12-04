@@ -85,4 +85,11 @@ class GatewaySecurityTests {
         client.get().uri("/api/delivery/pizzeria").exchange().expectStatus().isEqualTo(503);
         client.get().uri("/api/delivery/couriers").exchange().expectStatus().isUnauthorized();
     }
+
+    @Test
+    void frontendConfigIsPublicAndDefaultsToOpenStreetMap() {
+        client.get().uri("/api/config").exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.map.tileUrl").isEqualTo("https://tile.openstreetmap.org/{z}/{x}/{y}.png");
+    }
 }

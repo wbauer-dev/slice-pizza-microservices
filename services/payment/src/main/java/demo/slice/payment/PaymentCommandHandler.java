@@ -11,6 +11,7 @@ import demo.slice.contracts.Messaging;
 import demo.slice.contracts.PaymentMethod;
 import demo.slice.platform.messaging.PizzaPublisher;
 import demo.slice.platform.messaging.ProcessedMessages;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.concurrent.ThreadLocalRandom;
@@ -37,17 +38,19 @@ public class PaymentCommandHandler {
     private final TransactionTemplate tx;
     private final PaymentProperties properties;
     private final double speed;
+    private final MeterRegistry metrics;
     private final Clock clock;
 
     PaymentCommandHandler(PaymentRepository payments, PizzaPublisher publisher, ProcessedMessages processed,
             TransactionTemplate tx, PaymentProperties properties, @Value("${slice.simulation.speed}") double speed,
-            Clock clock) {
+            MeterRegistry metrics, Clock clock) {
         this.payments = payments;
         this.publisher = publisher;
         this.processed = processed;
         this.tx = tx;
         this.properties = properties;
         this.speed = speed;
+        this.metrics = metrics;
         this.clock = clock;
     }
 
@@ -80,10 +83,12 @@ public class PaymentCommandHandler {
         if (declined) {
             payments.save(Payment.declined(command.orderId(), command.amountCents(), command.method(), "card_declined", now));
             publisher.publish(new PaymentDeclined(command.orderId(), "card_declined"));
+            metrics.counter("pizza.payments", "outcome", "declined").increment();
             log.info("Declined {} cents for order {}", command.amountCents(), command.orderId());
         } else {
             var payment = payments.save(Payment.authorized(command.orderId(), command.amountCents(), command.method(), now));
             publisher.publish(new PaymentAuthorized(command.orderId(), payment.getId()));
+            metrics.counter("pizza.payments", "outcome", "authorized").increment();
             log.info("Authorized {} cents for order {}", command.amountCents(), command.orderId());
         }
     }
@@ -94,6 +99,7 @@ public class PaymentCommandHandler {
                 .ifPresentOrElse(
                         payment -> {
                             publisher.publish(new PaymentRefunded(command.orderId(), payment.getId()));
+                            metrics.counter("pizza.payments", "outcome", "refunded").increment();
                             log.info("Refunded order {}", command.orderId());
                         },
                         () -> log.warn("Nothing to refund for order {}", command.orderId()));

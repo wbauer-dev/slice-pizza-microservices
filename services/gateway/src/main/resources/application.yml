@@ -87,25 +87,25 @@ spring:
               predicates:
                 - Path=/**
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
-  endpoint:
-    health:
-      probes:
-        enabled: true
-  tracing:
-    sampling:
-      probability: 1.0
-  opentelemetry:
-    tracing:
-      export:
-        otlp:
-          endpoint: ${OTLP_URL:http://localhost:4318}/v1/traces
-  otlp:
-    metrics:
-      export:
-        url: ${OTLP_URL:http://localhost:4318}/v1/metrics
-        step: 15s
+# Runtime config for the SPA (GET /api/config). Empty = OpenStreetMap; "none" = offline map.
+slice.frontend.map:
+  tile-url: ${MAP_TILE_URL:}
+  attribution: ${MAP_TILE_ATTRIBUTION:}
+
+# Ops panel (admin only): health probes and the RabbitMQ management API.
+slice.ops:
+  rabbitmq:
+    url: ${RABBITMQ_MANAGEMENT_URL:http://localhost:15672}
+    username: ${RABBITMQ_USER:pizza}
+    password: ${RABBITMQ_PASSWORD:pizza}
+  health:
+    gateway: http://localhost:${server.port}/actuator/health/readiness
+    catalog: ${CATALOG_URL:http://localhost:8081}/actuator/health/readiness
+    order: ${ORDER_URL:http://localhost:8082}/actuator/health/readiness
+    payment: ${PAYMENT_URL:http://localhost:8083}/actuator/health/readiness
+    kitchen: ${KITCHEN_URL:http://localhost:8084}/actuator/health/readiness
+    delivery: ${DELIVERY_URL:http://localhost:8085}/actuator/health/readiness
+    notification: ${NOTIFICATION_URL:http://localhost:8086}/actuator/health/readiness
+    keycloak: ${KEYCLOAK_MANAGEMENT_URL:http://localhost:9000}/health/ready
+
+# Observability defaults come from the platform library's slice-defaults.yml.

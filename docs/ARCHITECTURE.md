@@ -82,7 +82,7 @@ This document records the architecture decisions. Implementation status is track
 
 | Service | Port | Database | Responsibility | REST / SSE (via gateway) |
 |---|---|---|---|---|
-| **gateway** | 8080 | – (in-memory session) | Single entry point. BFF: OIDC login, session, CSRF, token relay, routing, `/api/me` | `/api/me`, `/oauth2/**`, `/logout` |
+| **gateway** | 8080 | – (in-memory session) | Single entry point. BFF: OIDC login, session, CSRF, token relay, routing, `/api/me`; backend of the ops panel | `/api/me`, `/api/config` (public), `/oauth2/**`, `/logout`, `/api/ops/health`, `/api/ops/queues`, `POST /api/ops/queues/{name}.dlq/purge` |
 | **catalog** | 8081 | `catalog` | Menu (pizzas, prices, toppings, translations); sold-out state from kitchen stock events | `GET /api/menu`, `GET /api/menu/{id}` |
 | **order** | 8082 | `orders` | Order lifecycle, **saga orchestrator**, price snapshot via catalog | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}` |
 | **payment** | 8083 | `payment` | Mock payment: authorize and refund | – |
@@ -227,7 +227,7 @@ All payloads are Java records in the shared module `libs/contracts`.
 | Module | Contents |
 |---|---|
 | `libs/contracts` | Plain Java records, no dependencies. Sealed interfaces `Command` / `Event` (so consumers can `switch` exhaustively), enums, `MessageTypes` (type name = routing key = `__TypeId__`), queue and exchange names |
-| `libs/platform` | Spring Boot auto-configuration every service uses: `slice-defaults.yml` (lowest-precedence defaults for security, RabbitMQ, observability via an `EnvironmentPostProcessor`), JSON message converter with logical type ids, exchange declarations, `Topology`, `PizzaPublisher` (sends after commit), `ProcessedMessages` (idempotency), actuator span filter |
+| `libs/platform` | Spring Boot auto-configuration every service uses: `slice-defaults.yml` (lowest-precedence defaults for security, RabbitMQ, observability via an `EnvironmentPostProcessor`), JSON message converter with logical type ids, exchange declarations, `Topology`, `PizzaPublisher` (sends after commit; one `pizza.publish` observation per message, tagged with type and order id), `ProcessedMessages` (idempotency), actuator span filter, `logback-spring.xml` with the OpenTelemetry appender (logs → Loki) |
 
 ## 7. Security (Keycloak)
 
@@ -303,7 +303,7 @@ the provider endpoints explicitly instead of using issuer discovery.
 | `GET /api/delivery/couriers` | `kitchen` or `admin` |
 | `GET /sse/me` | authenticated, only events whose `customerId == jwt.sub` |
 | `GET /sse/kitchen` | `kitchen` or `admin` |
-| `GET /sse/ops`, ops panel | `admin` |
+| `GET /sse/ops`, `/api/ops/**` (gateway) | `admin`; the gateway maps the ID token's `roles` claim to authorities with a `GrantedAuthoritiesMapper` |
 
 All credentials in this repo (`.env`, realm export) are **demo credentials**, documented as such.
 
@@ -334,7 +334,12 @@ All credentials in this repo (`.env`, realm export) are **demo credentials**, do
   update the TanStack Query cache.
 - **Pizza images:** procedural SVG illustrations drawn from each pizza's topping list. They need no
   image files or licensing and always match the menu.
-- **Map:** react-leaflet with OpenStreetMap tiles (internet required). The tile URL is configurable.
+- **Map:** react-leaflet. The tile source comes from the gateway at runtime (`GET /api/config`, from
+  `MAP_TILE_URL`; default OpenStreetMap, `none` = offline), so the static build needs no rebuild per
+  environment. If tiles fail or none arrive within 5 s (blocked by a proxy, no internet), the map switches to an
+  offline view: a grid that pans and zooms with the map, plus 1–4 km rings around the pizzeria. The switch is
+  remembered for the browser session. Markers, routes, the live courier and the ETA work the same either way.
+  (Lesson learned: OpenStreetMap was blocked on the first demo machine.)
 
 | Route | View | Access |
 |---|---|---|
@@ -342,7 +347,7 @@ All credentials in this repo (`.env`, realm export) are **demo credentials**, do
 | `/checkout` | Address (preset list or pin on the map), test card selection | customer |
 | `/orders` / `/orders/:id` | Order history / live tracking: progress stepper; from *baked* on a live map with route, courier and ETA (Leaflet, lazy-loaded) | customer |
 | `/kitchen` | Live kanban: queued → in oven → ready → picked up | kitchen |
-| `/ops` | Service health, queue depths, dead-letter queues, ingredient toggles, "rush hour" button, links to Grafana / RabbitMQ / Keycloak | admin |
+| `/ops` | Service health (probed by the gateway), RabbitMQ queues (waiting without consumer = yellow, dead letters = red, purge), courier map, live message bus (`/sse/ops`) with a trace link per order, "rush hour" button, links to Grafana / RabbitMQ / Keycloak | admin |
 
 ---
 
@@ -376,17 +381,36 @@ All timings scale with `SIMULATION_SPEED` (default `1.0`; `2.0` = twice as fast)
 
 - **One container:** `grafana/otel-lgtm` bundles an OTel collector, Tempo (traces), Prometheus (metrics),
   Loki (logs) and Grafana at `http://localhost:3000`.
-- **Services:** `spring-boot-starter-opentelemetry` exports traces and metrics via OTLP (HTTP, port 4318).
-  Sampling is 100 % (demo). Log export to Loki needs the OpenTelemetry Logback appender and arrives in M5.
+- **Export:** every service exports traces, metrics and logs via OTLP/HTTP. `spring-boot-starter-opentelemetry`
+  covers traces and metrics. Logs need the OpenTelemetry Logback appender, which `libs/platform` ships together
+  with a shared `logback-spring.xml` and installs once the SDK is up. Log records carry `trace_id`/`span_id`,
+  so Grafana links logs and traces in both directions. Sampling is 100 % (demo).
 - **Trace propagation:** through HTTP (gateway → services, order → catalog) and **through RabbitMQ**
-  (`spring.rabbitmq.template.observation-enabled` / `listener.simple.observation-enabled`). One order is
-  one trace across all services.
-- **Health:** Actuator liveness and readiness. The readiness endpoint is used by the Docker Compose
-  healthchecks.
-- **Business metrics:** `pizza.orders` (by status), `pizza.kitchen.queue`, `pizza.delivery.active`. A
-  provisioned "Slice" Grafana dashboard ships in milestone 5.
-- **Logs:** structured console logs with `traceId` / `spanId`.
-- **Noise filters:** an `ObservationPredicate` in `libs/platform` drops `/actuator/**` spans; Spring Security filter-chain observations are disabled.
+  (`spring.rabbitmq.template.observation-enabled` / `listener.simple.observation-enabled`).
+- **Finding all traces of an order:** an order's life spans several traces, because the oven and courier
+  simulations start new ones from schedulers. Every message is therefore sent inside a `pizza.publish` span
+  tagged `order.id`, and TraceQL `{span.order.id="…"}` finds them all. The ops panel and the order page
+  (for admins) link straight to that search.
+- **Metrics:**
+
+  | Metric | Source | Meaning |
+  |---|---|---|
+  | `pizza_orders_total{status, reason}` | order | Status transitions (saga progress, cancellations by reason) |
+  | `pizza_payments_total{outcome}` | payment | authorized / declined / refunded |
+  | `pizza_kitchen_tickets{status}`, `pizza_kitchen_ovens` | kitchen | Queue and oven usage |
+  | `pizza_delivery_couriers{status}`, `pizza_delivery_waiting` | delivery | Courier pool, waiting deliveries |
+  | `pizza_publish_milliseconds_count{message_type}` | all | Messages published per type |
+  | `spring_rabbit_listener_milliseconds_*{messaging_destination_name}` | all | Messages consumed per queue |
+  | `http_server_requests_milliseconds_*`, `jvm_*` | all | HTTP traffic, latency histograms, JVM |
+
+  Prometheus labels: `job` = service name. Base unit: milliseconds.
+- **Dashboard:** "Slice – pizza microservices" (`infra/grafana/dashboards/slice.json`, provisioned): business stats,
+  order flow, kitchen, delivery, messages per type and queue, HTTP rate and p95, JVM heap, saga log and
+  warnings/errors from Loki. It sits next to LGTM's built-in RED and JVM dashboards.
+- **Health:** Actuator liveness and readiness. Docker Compose healthchecks and the gateway's ops probes use the
+  readiness endpoint.
+- **Noise filters:** an `ObservationPredicate` in `libs/platform` drops `/actuator/**` spans; Spring Security
+  filter-chain observations are disabled.
 
 ---
 
@@ -438,7 +462,10 @@ Every service config defaults to `localhost` URLs. Compose overrides them with e
   containers as `@Bean`s, so Spring stops the scheduler before the database goes away.
 - **Messaging contract tests:** each consumer test feeds the JSON a producer test produces, using the shared
   records from `libs/contracts`.
-- **Optional:** one Playwright end-to-end test for the happy path against the running Compose stack.
+- **End-to-end tests** (`e2e/`, Playwright) against the running Compose stack, logging in through Keycloak like a
+  user: order → oven → courier → delivered, the declined card, role-based views (customer, kitchen, admin), and
+  the stock → `kitchen.stock.changed` → catalog → menu path. Generous timeouts, because other load (a rush hour)
+  legitimately delays an order.
 
 ---
 
@@ -450,5 +477,5 @@ Every service config defaults to `localhost` URLs. Compose overrides them with e
 | **M2** ✅ | Ordering core (done 2026-12-04) | `libs/contracts` and `libs/platform`; order service (state machine, orchestration, catalog client with circuit breaker); **payment** (authorize, declined test card, refund handler; moved here from M3, otherwise no order gets past `PAYMENT_PENDING`); kitchen (tickets, ovens); notification (SSE); gateway routes and 503 handling; frontend checkout, live order tracking with toasts, order history, kitchen board |
 | **M3** ✅ | Compensation (done 2026-12-04) | Kitchen ingredient stock with a panel on the kitchen board; rejection on arrival and before baking → refund → cancel; catalog marks pizzas sold out from stock events; compensation timeline on the order page; dead-letter walkthrough (poison message → `*.dlq`, redrive via shovel "Move messages") |
 | **M4** ✅ | Delivery (done 2026-12-04) | Delivery service (courier pool, L-route simulation, restart-safe positions); gateway route; live map on the tracking page (courier marker glides with the 1 s position stream, ETA); address pin on the checkout map. On first deploy it worked off the 16 dispatch commands that had waited in RabbitMQ since M2 |
-| **M5** | Ops and observability | Ops panel (health, queues, DLQs, ingredient toggles, rush hour); Grafana dashboard; trace walkthrough; E2E test; README demo script |
+| **M5** ✅ | Ops and observability (done 2026-12-04) | Ops panel (health probes, queues with DLQ purge, courier map, live message bus with trace links, rush hour); logs to Loki; business metrics; `order.id` on every publish span; provisioned Grafana dashboard; Playwright end-to-end suite; README with screenshots and demo script |
 | later | Optional | Transactional outbox; per-service RabbitMQ users; Keycloak login theme; GraalVM native images |

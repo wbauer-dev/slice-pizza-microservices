@@ -1,0 +1,9 @@
+# Mounted into grafana/otel-lgtm next to its own dashboard providers (see docker-compose.yml).
+apiVersion: 1
+providers:
+  - name: "Slice"
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /otel-lgtm/slice-dashboards
+      foldersFromFilesStructure: false

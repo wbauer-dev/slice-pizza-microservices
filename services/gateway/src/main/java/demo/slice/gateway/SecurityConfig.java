@@ -1,12 +1,18 @@
 package demo.slice.gateway;
 
 import java.net.URI;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.authority.mapping.GrantedAuthoritiesMapper;
+import org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority;
 import org.springframework.security.oauth2.client.registration.ReactiveClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
 import org.springframework.security.oauth2.client.web.server.DefaultServerOAuth2AuthorizationRequestResolver;
@@ -43,7 +49,8 @@ class SecurityConfig {
         return http
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/actuator/health/**").permitAll()
-                        .pathMatchers("/api/me").permitAll()
+                        .pathMatchers("/api/me", "/api/config").permitAll()
+                        .pathMatchers("/api/ops/**").hasRole("admin")
                         .pathMatchers(HttpMethod.GET, "/api/menu/**", "/api/delivery/pizzeria").permitAll()
                         .pathMatchers("/api/**", "/sse/**").authenticated()
                         .anyExchange().permitAll()) // the SPA and its static assets
@@ -55,6 +62,26 @@ class SecurityConfig {
                         .csrfTokenRepository(CookieServerCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(csrfHandler))
                 .build();
+    }
+
+    /**
+     * Keycloak realm roles (ID token claim "roles") become ROLE_* authorities of the gateway session, so the
+     * gateway itself can authorize, e.g. the admin-only ops endpoints.
+     */
+    @Bean
+    GrantedAuthoritiesMapper keycloakRolesMapper() {
+        return authorities -> {
+            Set<GrantedAuthority> mapped = new HashSet<>(authorities);
+            for (GrantedAuthority authority : authorities) {
+                if (authority instanceof OidcUserAuthority oidc) {
+                    List<String> roles = oidc.getIdToken().getClaimAsStringList("roles");
+                    if (roles != null) {
+                        roles.forEach(role -> mapped.add(new SimpleGrantedAuthority("ROLE_" + role)));
+                    }
+                }
+            }
+            return mapped;
+        };
     }
 
     /** Reactive CSRF tokens are lazy; subscribing makes sure the XSRF-TOKEN cookie is always issued. */

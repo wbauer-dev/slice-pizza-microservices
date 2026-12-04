@@ -54,6 +54,11 @@ management:
   observations:
     enable:
       spring.security: false # filter-chain spans are noise in this demo
+  metrics:
+    distribution:
+      percentiles-histogram: # buckets for p95 panels in the Grafana dashboard
+        http.server.requests: true
+        spring.rabbit.listener: true
   tracing:
     sampling:
       probability: 1.0
@@ -62,6 +67,10 @@ management:
       export:
         otlp:
           endpoint: ${OTLP_URL:http://localhost:4318}/v1/traces
+    logging:
+      export:
+        otlp:
+          endpoint: ${OTLP_URL:http://localhost:4318}/v1/logs
   otlp:
     metrics:
       export:
