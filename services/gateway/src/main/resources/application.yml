@@ -66,6 +66,12 @@ spring:
                 - Path=/api/kitchen/**
               filters:
                 - TokenRelay=
+            - id: delivery
+              uri: ${DELIVERY_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/delivery/**
+              filters:
+                - TokenRelay=
             # Server-Sent Events: long-lived streams, so no response timeout on this route.
             - id: notification
               uri: ${NOTIFICATION_URL:http://localhost:8086}

@@ -100,7 +100,7 @@
     "title": "Kasse",
     "back": "Weiter einkaufen",
     "address": "Lieferadresse",
-    "addressHint": "Demo-Adressen rund um die Pizzeria – die Karte mit freier Auswahl kommt mit der Lieferung.",
+    "addressHint": "Wähle eine Demo-Adresse oder klick auf die Karte.",
     "payment": "Zahlung",
     "paymentHint": "Demo: Es wird nichts abgebucht. Die Testkarte entscheidet, wie die Zahlung ausgeht.",
     "cardOk": "Testkarte •••• 4242",
@@ -112,7 +112,11 @@
     "placing": "Wird gesendet …",
     "emptyTitle": "Noch nichts im Warenkorb",
     "loginTitle": "Bitte melde dich an",
-    "loginText": "Zum Bestellen brauchst du ein Konto – für die Demo z. B. anna / pizza."
+    "loginText": "Zum Bestellen brauchst du ein Konto – für die Demo z. B. anna / pizza.",
+    "mapHint": "Liefergebiet: 4 km rund um die Pizzeria.",
+    "pinLabel": "Kartenpunkt {{latitude}}, {{longitude}}",
+    "outOfArea": "Dieser Punkt liegt außerhalb des Liefergebiets.",
+    "selected": "Lieferung an: {{label}}"
   },
   "order": {
     "title": "Bestellung #{{id}}",
@@ -126,7 +130,7 @@
       "PAYMENT_PENDING": "Wir prüfen deine Zahlung …",
       "PAID": "Bezahlt! Deine Bestellung wartet auf einen freien Ofen.",
       "PREPARING": "Deine Pizza ist im Ofen",
-      "BAKED": "Fertig gebacken – wartet auf einen Fahrer",
+      "BAKED": "Fertig gebacken",
       "OUT_FOR_DELIVERY": "Unterwegs zu dir",
       "DELIVERED": "Guten Appetit!",
       "REFUND_PENDING": "Wir erstatten deine Zahlung …",
@@ -220,5 +224,14 @@
     "artichokes": "Artischocken",
     "pineapple": "Ananas",
     "cherry-tomatoes": "Kirschtomaten"
+  },
+  "delivery": {
+    "waiting": "Wartet auf einen freien Fahrer",
+    "assigned": "{{name}} holt deine Pizza in der Pizzeria ab",
+    "onTheWay": "{{name}} ist mit deiner Pizza unterwegs",
+    "delivered": "Zugestellt um {{time}}",
+    "etaLabel": "Ankunft in",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s"
   }
 }

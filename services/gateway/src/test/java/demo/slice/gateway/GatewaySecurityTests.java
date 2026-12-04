@@ -14,7 +14,8 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 @SpringBootTest(properties = {
         "management.tracing.export.enabled=false",
         "management.otlp.metrics.export.enabled=false",
-        "CATALOG_URL=http://localhost:1" // nothing listens there
+        "CATALOG_URL=http://localhost:1", // nothing listens there
+        "DELIVERY_URL=http://localhost:1"
 })
 @AutoConfigureWebTestClient
 class GatewaySecurityTests {
@@ -76,5 +77,12 @@ class GatewaySecurityTests {
                 .expectStatus().isEqualTo(503)
                 .expectHeader().contentType("application/problem+json")
                 .expectBody().jsonPath("$.type").isEqualTo("urn:slice:gateway:service-unavailable");
+    }
+
+    @Test
+    void pizzeriaLocationIsPublicCouriersAreNot() {
+        // passes security and reaches routing (no delivery service in this test, hence 503 instead of 401)
+        client.get().uri("/api/delivery/pizzeria").exchange().expectStatus().isEqualTo(503);
+        client.get().uri("/api/delivery/couriers").exchange().expectStatus().isUnauthorized();
     }
 }

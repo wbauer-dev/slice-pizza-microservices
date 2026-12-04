@@ -100,7 +100,7 @@
     "title": "Checkout",
     "back": "Keep shopping",
     "address": "Delivery address",
-    "addressHint": "Demo addresses around the pizzeria – free choice on a map arrives with delivery.",
+    "addressHint": "Pick a demo address or click on the map.",
     "payment": "Payment",
     "paymentHint": "Demo: nothing is charged. The test card decides how the payment ends.",
     "cardOk": "Test card •••• 4242",
@@ -112,7 +112,11 @@
     "placing": "Sending …",
     "emptyTitle": "Nothing in your cart yet",
     "loginTitle": "Please log in",
-    "loginText": "You need an account to order – for the demo, e.g. anna / pizza."
+    "loginText": "You need an account to order – for the demo, e.g. anna / pizza.",
+    "mapHint": "Delivery area: 4 km around the pizzeria.",
+    "pinLabel": "Map point {{latitude}}, {{longitude}}",
+    "outOfArea": "This point is outside the delivery area.",
+    "selected": "Delivering to: {{label}}"
   },
   "order": {
     "title": "Order #{{id}}",
@@ -126,7 +130,7 @@
       "PAYMENT_PENDING": "Checking your payment …",
       "PAID": "Paid! Your order is waiting for a free oven.",
       "PREPARING": "Your pizza is in the oven",
-      "BAKED": "Baked – waiting for a courier",
+      "BAKED": "Baked",
       "OUT_FOR_DELIVERY": "On its way to you",
       "DELIVERED": "Enjoy your meal!",
       "REFUND_PENDING": "Refunding your payment …",
@@ -220,5 +224,14 @@
     "artichokes": "Artichokes",
     "pineapple": "Pineapple",
     "cherry-tomatoes": "Cherry tomatoes"
+  },
+  "delivery": {
+    "waiting": "Waiting for a free courier",
+    "assigned": "{{name}} is picking up your pizza at the pizzeria",
+    "onTheWay": "{{name}} is on the way with your pizza",
+    "delivered": "Delivered at {{time}}",
+    "etaLabel": "Arriving in",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s"
   }
 }

@@ -1,0 +1,20 @@
+# Shared defaults (security, RabbitMQ, observability) come from the platform library's slice-defaults.yml.
+server:
+  port: 8085
+
+spring:
+  application:
+    name: delivery
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/delivery}
+    username: ${DB_USER:delivery}
+    password: ${DB_PASSWORD:delivery}
+
+slice:
+  delivery:
+    couriers: ${DELIVERY_COURIERS:3}
+    speed-kmh: ${DELIVERY_SPEED_KMH:25}
+    time-lapse: ${DELIVERY_TIME_LAPSE:8}
+    pizzeria:
+      lat: ${PIZZERIA_LAT:48.2082}
+      lng: ${PIZZERIA_LNG:16.3738}

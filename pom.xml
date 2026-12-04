@@ -26,6 +26,7 @@
         <module>services/payment</module>
         <module>services/kitchen</module>
         <module>services/notification</module>
+        <module>services/delivery</module>
     </modules>
 
     <properties>

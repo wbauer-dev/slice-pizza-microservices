@@ -183,6 +183,28 @@ services:
       <<: *java-healthcheck
       test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health/readiness | grep -q UP"]
 
+  delivery:
+    <<: *java-service
+    build:
+      <<: *java-build
+      args:
+        MODULE: delivery
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/delivery
+      DELIVERY_COURIERS: ${DELIVERY_COURIERS:-3}
+      DELIVERY_TIME_LAPSE: ${DELIVERY_TIME_LAPSE:-8}
+      PIZZERIA_LAT: ${PIZZERIA_LAT:-48.2082}
+      PIZZERIA_LNG: ${PIZZERIA_LNG:-16.3738}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8085/actuator/health/readiness | grep -q UP"]
+
   notification:
     <<: *java-service
     build:
@@ -210,6 +232,7 @@ services:
       CATALOG_URL: http://catalog:8081
       ORDER_URL: http://order:8082
       KITCHEN_URL: http://kitchen:8084
+      DELIVERY_URL: http://delivery:8085
       NOTIFICATION_URL: http://notification:8086
       FRONTEND_URL: http://frontend:80
     ports:

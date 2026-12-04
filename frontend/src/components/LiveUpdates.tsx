@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
+import { useCourierPositions, type DeliveryPositionEvent } from "../features/delivery/deliveryApi";
 import type { OrderStatusChanged } from "../features/orders/ordersApi";
 import { takeReturnTo, useMe } from "../lib/auth";
 import { useEventStream, useLiveStatus } from "../lib/live";
@@ -20,7 +21,17 @@ export function CustomerLiveUpdates() {
   const push = useToasts((s) => s.push);
   const setConnected = useLiveStatus((s) => s.setConnected);
 
+  const updatePosition = useCourierPositions((s) => s.update);
+
   const connected = useEventStream(me.data?.authenticated ? "/sse/me" : null, (type, data) => {
+    if (type === "delivery.position") {
+      updatePosition(data as DeliveryPositionEvent);
+      return;
+    }
+    if (type === "delivery.assigned" || type === "delivery.picked-up" || type === "delivery.delivered") {
+      queryClient.invalidateQueries({ queryKey: ["delivery", (data as { orderId: string }).orderId] });
+      return;
+    }
     if (type !== "order.status-changed") return;
     const event = data as OrderStatusChanged;
     queryClient.invalidateQueries({ queryKey: ["order", event.orderId] });

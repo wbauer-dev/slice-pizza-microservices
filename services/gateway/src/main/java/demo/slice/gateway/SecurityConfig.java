@@ -44,7 +44,7 @@ class SecurityConfig {
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/actuator/health/**").permitAll()
                         .pathMatchers("/api/me").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/api/menu/**").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/menu/**", "/api/delivery/pizzeria").permitAll()
                         .pathMatchers("/api/**", "/sse/**").authenticated()
                         .anyExchange().permitAll()) // the SPA and its static assets
                 .oauth2Login(login -> login.authorizationRequestResolver(authorizationRequestResolver))

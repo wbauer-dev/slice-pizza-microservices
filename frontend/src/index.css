@@ -51,3 +51,19 @@
     @apply bg-brand-200 text-brand-900;
   }
 }
+
+/* ------------------------------------------------------------------ maps */
+.slice-map .leaflet-tile-pane {
+  filter: saturate(0.55) sepia(0.12) brightness(1.04);
+}
+.slice-map .leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-dough);
+}
+/* positions arrive about once per second: glide instead of jumping */
+.courier-marker {
+  transition: transform 1s linear;
+}
+.leaflet-zoom-anim .courier-marker {
+  transition: none;
+}

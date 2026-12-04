@@ -38,8 +38,8 @@ All credentials in this repository are demo credentials for local use only.
 | M1 Foundation: gateway (BFF + Keycloak login), catalog, frontend shell | ✅ |
 | M2 Ordering core: order (saga), payment, kitchen, notification (SSE), checkout, live tracking, kitchen board | ✅ |
 | M3 Compensation: ingredient outage → refund, sold-out menu, dead-letter queues | ✅ |
-| M4 Delivery and live map | next |
-| M5 Ops panel and observability | |
+| M4 Delivery: couriers, live map, address pin | ✅ |
+| M5 Ops panel and observability | next |
 
 ## Development
 
@@ -55,8 +55,9 @@ Tests use Testcontainers, so Docker must be running: `./mvnw verify`.
 
 ## Things to try
 
-1. **Order and watch:** log in as `anna`, add pizzas, check out with test card *4242*. The tracking page
-   updates live: payment → oven → baked. In a private window or another browser (cookies are per
+1. **Order and watch:** log in as `anna`, add pizzas, pick an address (or click on the map) and check out
+   with test card *4242*. The tracking page updates live: payment → oven → baked → a courier rides to you
+   on the map with a running ETA → delivered. In a private window or another browser (cookies are per
    browser), log in as `chef` and open **Kitchen**: tickets queue up, three ovens bake, progress bars run.
 2. **Unhappy path:** check out with test card *0002*. Payment declines and the order is cancelled.
 3. **Resilience:** `docker compose stop kitchen`, then place two orders. They stay *paid*, and
@@ -79,4 +80,5 @@ Tests use Testcontainers, so Docker must be running: `./mvnw verify`.
    faster. `KITCHEN_OVENS=1` makes the queue grow quickly.
 10. Switch the language (DE/EN). The Keycloak login page follows the app language.
 
-Deliveries arrive in M4. Until then, baked orders wait in `delivery.commands` for the delivery service.
+More couriers or faster rides: `DELIVERY_COURIERS=5 DELIVERY_TIME_LAPSE=20 docker compose up -d delivery`.
+The map uses OpenStreetMap tiles, so the browser needs internet access.

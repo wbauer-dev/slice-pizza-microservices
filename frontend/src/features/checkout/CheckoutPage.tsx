@@ -10,7 +10,8 @@ import { problemMessage } from "../../lib/problems";
 import { cn, formatPrice, pick } from "../../lib/utils";
 import { useCart } from "../cart/cartStore";
 import { useMenu } from "../menu/menuApi";
-import { usePlaceOrder, type PaymentMethod } from "../orders/ordersApi";
+import { usePlaceOrder, type Address, type PaymentMethod } from "../orders/ordersApi";
+import { AddressMap } from "./AddressMap";
 import { DEMO_ADDRESSES } from "./addresses";
 
 export function CheckoutPage() {
@@ -22,7 +23,7 @@ export function CheckoutPage() {
   const clear = useCart((s) => s.clear);
   const navigate = useNavigate();
   const placeOrder = usePlaceOrder();
-  const [addressIndex, setAddressIndex] = useState(0);
+  const [address, setAddress] = useState<Address>(() => presetAddress(0));
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CARD_OK");
 
   const lines = (menu.data ?? []).filter((p) => items[p.id]).map((pizza) => ({ pizza, quantity: items[pizza.id] }));
@@ -52,11 +53,10 @@ export function CheckoutPage() {
   }
 
   const submit = () => {
-    const { district, ...address } = DEMO_ADDRESSES[addressIndex];
     placeOrder.mutate(
       {
         items: lines.map((l) => ({ pizzaId: l.pizza.id, quantity: l.quantity })),
-        address: { ...address, label: `${address.label}, ${district}` },
+        address,
         paymentMethod,
       },
       {
@@ -81,12 +81,13 @@ export function CheckoutPage() {
           <Section icon={<MapPin className="size-5" />} title={t("checkout.address")} hint={t("checkout.addressHint")}>
             <div className="grid gap-3 sm:grid-cols-2">
               {DEMO_ADDRESSES.map((a, i) => (
-                <Choice key={a.label} selected={addressIndex === i} onSelect={() => setAddressIndex(i)} name="address">
+                <Choice key={a.label} selected={address.label === presetAddress(i).label} onSelect={() => setAddress(presetAddress(i))} name="address">
                   <span className="font-semibold text-crust">{a.label}</span>
                   <span className="text-sm text-stone-500">{a.district}</span>
                 </Choice>
               ))}
             </div>
+            <AddressMap selected={address} onSelect={setAddress} />
           </Section>
 
           <Section icon={<CreditCard className="size-5" />} title={t("checkout.payment")} hint={t("checkout.paymentHint")}>
@@ -133,6 +134,11 @@ export function CheckoutPage() {
       </div>
     </div>
   );
+}
+
+function presetAddress(index: number): Address {
+  const { district, ...address } = DEMO_ADDRESSES[index];
+  return { ...address, label: `${address.label}, ${district}` };
 }
 
 function Section({ icon, title, hint, children }: { icon: ReactNode; title: string; hint: string; children: ReactNode }) {

@@ -87,7 +87,7 @@ This document records the architecture decisions. Implementation status is track
 | **order** | 8082 | `orders` | Order lifecycle, **saga orchestrator**, price snapshot via catalog | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}` |
 | **payment** | 8083 | `payment` | Mock payment: authorize and refund | – |
 | **kitchen** | 8084 | `kitchen` | Kitchen tickets, oven simulation, ingredient stock | `GET /api/kitchen/tickets`, `GET /api/kitchen/ingredients`, `PUT /api/kitchen/ingredients/{name}` |
-| **delivery** | 8085 | `delivery` | Courier pool, route simulation, position stream | `GET /api/delivery/couriers` |
+| **delivery** | 8085 | `delivery` | Courier pool, route simulation, position stream | `GET /api/delivery/pizzeria` (public), `GET /api/delivery/orders/{orderId}`, `GET /api/delivery/couriers` |
 | **notification** | 8086 | – (stateless) | Fans RabbitMQ events out to browsers via Server-Sent Events | `GET /sse/me`, `GET /sse/kitchen`, `GET /sse/ops` |
 | **frontend** | 80 | – | Static React build served by nginx | `/**` |
 
@@ -298,6 +298,9 @@ the provider endpoints explicitly instead of using issuer discovery.
 | `POST /api/orders`, `GET /api/orders/{id}` | `customer`; own orders only (`order.customerId == jwt.sub`), `admin` sees all |
 | `GET /api/kitchen/**` | `kitchen` or `admin` |
 | `PUT /api/kitchen/ingredients/**` | `kitchen` or `admin` |
+| `GET /api/delivery/pizzeria` | public |
+| `GET /api/delivery/orders/{id}` | the order's customer, `kitchen` or `admin` |
+| `GET /api/delivery/couriers` | `kitchen` or `admin` |
 | `GET /sse/me` | authenticated, only events whose `customerId == jwt.sub` |
 | `GET /sse/kitchen` | `kitchen` or `admin` |
 | `GET /sse/ops`, ops panel | `admin` |
@@ -336,8 +339,8 @@ All credentials in this repo (`.env`, realm export) are **demo credentials**, do
 | Route | View | Access |
 |---|---|---|
 | `/` | Menu with cart drawer | public |
-| `/checkout` | Address (preset list; pin on the map in M4), test card selection | customer |
-| `/orders` / `/orders/:id` | Order history / live tracking: progress stepper + courier map | customer |
+| `/checkout` | Address (preset list or pin on the map), test card selection | customer |
+| `/orders` / `/orders/:id` | Order history / live tracking: progress stepper; from *baked* on a live map with route, courier and ETA (Leaflet, lazy-loaded) | customer |
 | `/kitchen` | Live kanban: queued → in oven → ready → picked up | kitchen |
 | `/ops` | Service health, queue depths, dead-letter queues, ingredient toggles, "rush hour" button, links to Grafana / RabbitMQ / Keycloak | admin |
 
@@ -352,13 +355,18 @@ All timings scale with `SIMULATION_SPEED` (default `1.0`; `2.0` = twice as fast)
 | `KITCHEN_OVENS` | 3 | Parallel orders in the oven. Further tickets wait as *queued* |
 | `KITCHEN_BAKE_SECONDS` | 20 | Base bake time per order (+2 s per extra pizza) |
 | `DELIVERY_COURIERS` | 3 | Courier pool. Without a free courier, orders wait in `BAKED` |
-| `DELIVERY_SPEED_KMH` | 25 | Courier speed along the route |
+| `DELIVERY_SPEED_KMH` | 25 | Realistic courier speed along the route |
+| `DELIVERY_TIME_LAPSE` | 8 | Trips run this much faster than real time (a 7-minute ride takes ~50 s); combined with `SIMULATION_SPEED` |
 | `PIZZERIA_LAT` / `PIZZERIA_LNG` | 48.2082 / 16.3738 | Pizzeria location (default: Vienna city centre) |
 | `PAYMENT_DECLINE_RATE` | 0.0 | Random declines in addition to the "declined" test card |
 
-- **Routes:** straight-line interpolation over a few waypoints. There is no routing engine (an OSRM
-  container would cost gigabytes).
-- **Addresses:** preset demo addresses around the pizzeria (`frontend/src/features/checkout/addresses.ts`); M4 adds a pin dropped on the map. No geocoding.
+- **Routes:** L-shaped polylines (along one axis, then the other), which look street-like on a city map.
+  There is no routing engine; an OSRM container would cost gigabytes. Positions are derived from route,
+  start time and duration, so the simulation survives a restart of the delivery service.
+- **Courier lifecycle:** waiting at the pizzeria → `delivery.assigned` → handover (3 s) → `delivery.picked-up`
+  → `delivery.position` about once per second with ETA → `delivery.delivered` → ride back (positions without
+  order) → waiting again. The oldest waiting delivery gets the next free courier.
+- **Addresses:** preset demo addresses around the pizzeria (`frontend/src/features/checkout/addresses.ts`), or a pin dropped on the checkout map inside the 4 km delivery area. No geocoding: the label is the coordinate.
 - **"Rush hour":** the ops panel fires about 20 orders with random pizzas and addresses through the
   normal API, so queues, ovens and couriers visibly saturate.
 
@@ -441,6 +449,6 @@ Every service config defaults to `localhost` URLs. Compose overrides them with e
 | **M1** ✅ | Foundation (done 2026-12-04) | Maven parent and wrapper; Compose with Postgres, RabbitMQ, Keycloak (realm import), LGTM; gateway as BFF (login/logout, `/api/me`, CSRF, token relay); catalog with bilingual seed menu; frontend shell (layout, DE/EN, login/logout, menu with SVG pizzas, cart drawer) |
 | **M2** ✅ | Ordering core (done 2026-12-04) | `libs/contracts` and `libs/platform`; order service (state machine, orchestration, catalog client with circuit breaker); **payment** (authorize, declined test card, refund handler; moved here from M3, otherwise no order gets past `PAYMENT_PENDING`); kitchen (tickets, ovens); notification (SSE); gateway routes and 503 handling; frontend checkout, live order tracking with toasts, order history, kitchen board |
 | **M3** ✅ | Compensation (done 2026-12-04) | Kitchen ingredient stock with a panel on the kitchen board; rejection on arrival and before baking → refund → cancel; catalog marks pizzas sold out from stock events; compensation timeline on the order page; dead-letter walkthrough (poison message → `*.dlq`, redrive via shovel "Move messages") |
-| **M4** | Delivery | Delivery service, courier simulation, live map on the tracking page |
+| **M4** ✅ | Delivery (done 2026-12-04) | Delivery service (courier pool, L-route simulation, restart-safe positions); gateway route; live map on the tracking page (courier marker glides with the 1 s position stream, ETA); address pin on the checkout map. On first deploy it worked off the 16 dispatch commands that had waited in RabbitMQ since M2 |
 | **M5** | Ops and observability | Ops panel (health, queues, DLQs, ingredient toggles, rush hour); Grafana dashboard; trace walkthrough; E2E test; README demo script |
 | later | Optional | Transactional outbox; per-service RabbitMQ users; Keycloak login theme; GraalVM native images |

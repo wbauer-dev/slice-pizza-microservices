@@ -9,9 +9,12 @@ import { useLiveStatus } from "../../lib/live";
 import { ingredientList } from "../../lib/ingredients";
 import { formatDateTime, formatTime, shortId } from "../../lib/time";
 import { cn, formatPrice, pick } from "../../lib/utils";
+import { DeliveryMap } from "./DeliveryMap";
 import { OrderProgress } from "./OrderProgress";
 import { OrderStatusBadge } from "./OrderStatusBadge";
-import { useOrder, type Order } from "./ordersApi";
+import { useOrder, type Order, type OrderStatus } from "./ordersApi";
+
+const DELIVERY_STATUSES: OrderStatus[] = ["BAKED", "OUT_FOR_DELIVERY", "DELIVERED"];
 
 export function OrderPage() {
   const { id } = useParams();
@@ -47,7 +50,7 @@ export function OrderPage() {
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
-          <StatusStage order={o} />
+          {DELIVERY_STATUSES.includes(o.status) ? <DeliveryMap order={o} /> : <StatusStage order={o} />}
           <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-stone-200/70">
             {o.cancelReason ? <OrderTimeline order={o} /> : <OrderProgress order={o} />}
           </div>
