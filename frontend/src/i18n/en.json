@@ -1,0 +1,85 @@
+{
+  "meta": {
+    "title": "Slice – pizza, tracked live"
+  },
+  "nav": {
+    "menu": "Menu"
+  },
+  "language": {
+    "label": "Language",
+    "de": "Deutsch",
+    "en": "English"
+  },
+  "auth": {
+    "login": "Log in",
+    "logout": "Log out",
+    "account": "Account",
+    "roles": "Roles",
+    "role": {
+      "customer": "Customer",
+      "kitchen": "Kitchen",
+      "admin": "Admin"
+    }
+  },
+  "hero": {
+    "eyebrow": "Microservices demo",
+    "title": "Fresh from the oven.",
+    "titleAccent": "Tracked live.",
+    "subtitle": "Order a pizza and watch it travel through payment, kitchen and delivery – step by step, in real time.",
+    "cta": "See the menu",
+    "steps": {
+      "order": "Order",
+      "bake": "Bake",
+      "deliver": "Deliver"
+    }
+  },
+  "menu": {
+    "title": "Our pizzas",
+    "subtitle": "Stone oven, dough rested for 48 hours, honest ingredients.",
+    "filters": {
+      "all": "All",
+      "vegetarian": "Vegetarian",
+      "vegan": "Vegan",
+      "spicy": "Spicy"
+    },
+    "add": "Add to cart",
+    "addNamed": "Add {{name}} to cart",
+    "soldOut": "Sold out",
+    "empty": "No pizza matches this filter.",
+    "error": {
+      "title": "The menu is unavailable right now",
+      "text": "The catalog service is not responding. That is exactly what this demo is for – try again in a moment.",
+      "retry": "Try again"
+    }
+  },
+  "tags": {
+    "vegetarian": "Vegetarian",
+    "vegan": "Vegan",
+    "spicy": "Spicy"
+  },
+  "cart": {
+    "title": "Cart",
+    "open": "Open cart",
+    "close": "Close cart",
+    "empty": "Your cart is empty.",
+    "emptyHint": "Pick something tasty from the menu.",
+    "items_one": "{{count}} pizza",
+    "items_other": "{{count}} pizzas",
+    "increase": "One more",
+    "decrease": "One less",
+    "subtotal": "Subtotal",
+    "delivery": "Delivery",
+    "free": "Free",
+    "total": "Total",
+    "loginToOrder": "Log in to order",
+    "checkoutSoon": "Order – coming soon",
+    "checkoutSoonHint": "Checkout arrives with the order service in milestone 2."
+  },
+  "footer": {
+    "demo": "Slice is a demo project for a microservices architecture. All data is fictitious."
+  },
+  "notFound": {
+    "title": "This page does not exist",
+    "back": "Back to the menu"
+  }
+}

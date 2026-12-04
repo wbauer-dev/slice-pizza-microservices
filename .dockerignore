@@ -1,0 +1,10 @@
+# Build context for docker/service.Dockerfile is the repo root; only poms, libs and services are needed.
+**/target
+**/node_modules
+frontend
+docs
+infra
+.git
+.idea
+.vscode
+*.iml

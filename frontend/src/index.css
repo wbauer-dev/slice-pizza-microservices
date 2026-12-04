@@ -1,0 +1,43 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/fraunces";
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+
+  /* Tomato red */
+  --color-brand-50: #fff4f0;
+  --color-brand-100: #ffe4da;
+  --color-brand-200: #ffc6b3;
+  --color-brand-300: #ff9f82;
+  --color-brand-400: #f8714b;
+  --color-brand-500: #ec5128;
+  --color-brand-600: #d63b17;
+  --color-brand-700: #b22d12;
+  --color-brand-800: #8f2714;
+  --color-brand-900: #752515;
+
+  /* Dough and crust */
+  --color-cream: #fbf6ee;
+  --color-dough: #f6e7cf;
+  --color-crust: #3b2416;
+
+  --animate-spin-slow: spin 90s linear infinite;
+  --animate-pop: pop 300ms ease-out;
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.25); }
+    100% { transform: scale(1); }
+  }
+}
+
+@layer base {
+  html {
+    @apply bg-cream text-stone-900 antialiased;
+  }
+  ::selection {
+    @apply bg-brand-200 text-brand-900;
+  }
+}

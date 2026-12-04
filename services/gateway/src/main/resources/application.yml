@@ -1,0 +1,79 @@
+# Defaults target a local developer setup (infrastructure from docker compose, services from the IDE).
+# docker-compose.yml overrides the URLs with container host names.
+server:
+  port: 8080
+
+slice:
+  keycloak:
+    public-url: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}     # what the browser uses
+    internal-url: ${KEYCLOAK_INTERNAL_URL:http://localhost:8180} # what this container uses
+    realm: pizza
+    client-id: pizza-gateway
+
+spring:
+  application:
+    name: gateway
+  reactor:
+    context-propagation: auto # keep trace context across reactive operators
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: ${slice.keycloak.client-id}
+            client-secret: ${KEYCLOAK_CLIENT_SECRET:pizza-gateway-secret}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email
+        provider:
+          # Endpoints are set explicitly instead of issuer discovery because the browser-facing URL
+          # (authorization) differs from the container-facing URL (token, keys, userinfo).
+          keycloak:
+            authorization-uri: ${slice.keycloak.public-url}/realms/pizza/protocol/openid-connect/auth
+            token-uri: ${slice.keycloak.internal-url}/realms/pizza/protocol/openid-connect/token
+            jwk-set-uri: ${slice.keycloak.internal-url}/realms/pizza/protocol/openid-connect/certs
+            user-info-uri: ${slice.keycloak.internal-url}/realms/pizza/protocol/openid-connect/userinfo
+            user-name-attribute: preferred_username
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 10s
+          routes:
+            - id: catalog
+              uri: ${CATALOG_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/menu,/api/menu/**
+              filters:
+                - TokenRelay=
+            # Everything else is the single-page app (nginx in compose, Vite dev server locally).
+            - id: frontend
+              uri: ${FRONTEND_URL:http://localhost:5173}
+              predicates:
+                - Path=/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_URL:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        url: ${OTLP_URL:http://localhost:4318}/v1/metrics
+        step: 15s

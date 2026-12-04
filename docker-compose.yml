@@ -1,0 +1,153 @@
+# Slice – pizza delivery microservices demo.
+#   docker compose up --build        → http://localhost:8080
+# All credentials in this file are demo credentials. See docs/ARCHITECTURE.md §12.
+
+name: slice
+
+x-java-service: &java-service
+  build: &java-build
+    context: .
+    dockerfile: docker/service.Dockerfile
+  restart: unless-stopped
+  deploy:
+    resources:
+      limits:
+        memory: 512M
+
+x-common-env: &common-env
+  KEYCLOAK_PUBLIC_URL: http://localhost:8180
+  KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+  OTLP_URL: http://lgtm:4318
+
+services:
+  # ---------------------------------------------------------------- infrastructure
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4.4-management-alpine
+    hostname: rabbitmq # RabbitMQ stores data per node name; keep it stable across restarts
+    environment:
+      RABBITMQ_DEFAULT_USER: pizza
+      RABBITMQ_DEFAULT_PASS: pizza
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      # Browser-facing URL. Containers use http://keycloak:8080 and still get tokens with this issuer.
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "8180:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl/wget; talk HTTP to the management port with bash.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          head -1 <&3 | grep -q ' 200'
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  lgtm:
+    image: grafana/otel-lgtm:0.42.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    ports:
+      - "3000:3000"   # Grafana
+      - "4317:4317"   # OTLP gRPC (for services started from the IDE)
+      - "4318:4318"   # OTLP HTTP
+
+  # ---------------------------------------------------------------- services
+  catalog:
+    <<: *java-service
+    build:
+      <<: *java-build
+      args:
+        MODULE: catalog
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/catalog
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: &java-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  gateway:
+    <<: *java-service
+    build:
+      <<: *java-build
+      args:
+        MODULE: gateway
+    environment:
+      <<: *common-env
+      KEYCLOAK_CLIENT_SECRET: pizza-gateway-secret
+      CATALOG_URL: http://catalog:8081
+      FRONTEND_URL: http://frontend:80
+    ports:
+      - "8080:8080"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness | grep -q UP"]
+
+  # ---------------------------------------------------------------- frontend
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  rabbitmq-data:

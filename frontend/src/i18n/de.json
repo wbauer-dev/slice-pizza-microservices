@@ -1,0 +1,85 @@
+{
+  "meta": {
+    "title": "Slice – Pizza, live verfolgt"
+  },
+  "nav": {
+    "menu": "Speisekarte"
+  },
+  "language": {
+    "label": "Sprache",
+    "de": "Deutsch",
+    "en": "English"
+  },
+  "auth": {
+    "login": "Anmelden",
+    "logout": "Abmelden",
+    "account": "Konto",
+    "roles": "Rollen",
+    "role": {
+      "customer": "Kunde",
+      "kitchen": "Küche",
+      "admin": "Admin"
+    }
+  },
+  "hero": {
+    "eyebrow": "Microservices-Demo",
+    "title": "Frisch aus dem Ofen.",
+    "titleAccent": "Live verfolgt.",
+    "subtitle": "Bestell deine Pizza und schau zu, wie sie durch Bezahlung, Küche und Lieferung wandert – Schritt für Schritt, in Echtzeit.",
+    "cta": "Zur Speisekarte",
+    "steps": {
+      "order": "Bestellen",
+      "bake": "Backen",
+      "deliver": "Liefern"
+    }
+  },
+  "menu": {
+    "title": "Unsere Pizzen",
+    "subtitle": "Steinofen, 48 Stunden Teigruhe, ehrliche Zutaten.",
+    "filters": {
+      "all": "Alle",
+      "vegetarian": "Vegetarisch",
+      "vegan": "Vegan",
+      "spicy": "Scharf"
+    },
+    "add": "In den Warenkorb",
+    "addNamed": "{{name}} in den Warenkorb",
+    "soldOut": "Ausverkauft",
+    "empty": "Keine Pizza passt zu diesem Filter.",
+    "error": {
+      "title": "Die Speisekarte ist gerade nicht erreichbar",
+      "text": "Der Katalog-Service antwortet nicht. Genau dafür ist diese Demo da – versuch es gleich noch einmal.",
+      "retry": "Erneut versuchen"
+    }
+  },
+  "tags": {
+    "vegetarian": "Vegetarisch",
+    "vegan": "Vegan",
+    "spicy": "Scharf"
+  },
+  "cart": {
+    "title": "Warenkorb",
+    "open": "Warenkorb öffnen",
+    "close": "Warenkorb schließen",
+    "empty": "Dein Warenkorb ist noch leer.",
+    "emptyHint": "Such dir auf der Speisekarte etwas Leckeres aus.",
+    "items_one": "{{count}} Pizza",
+    "items_other": "{{count}} Pizzen",
+    "increase": "Eine mehr",
+    "decrease": "Eine weniger",
+    "subtotal": "Zwischensumme",
+    "delivery": "Lieferung",
+    "free": "Gratis",
+    "total": "Gesamt",
+    "loginToOrder": "Anmelden und bestellen",
+    "checkoutSoon": "Bestellen – bald verfügbar",
+    "checkoutSoonHint": "Der Bestellvorgang kommt mit dem Order-Service in Meilenstein 2."
+  },
+  "footer": {
+    "demo": "Slice ist ein Demo-Projekt für eine Microservices-Architektur. Alle Daten sind fiktiv."
+  },
+  "notFound": {
+    "title": "Diese Seite gibt es nicht",
+    "back": "Zurück zur Speisekarte"
+  }
+}
