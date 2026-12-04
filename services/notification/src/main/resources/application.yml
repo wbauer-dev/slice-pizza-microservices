@@ -1,0 +1,12 @@
+# Shared defaults (security, RabbitMQ, observability) come from the platform library's slice-defaults.yml.
+server:
+  port: 8086
+
+spring:
+  application:
+    name: notification
+  rabbitmq:
+    listener:
+      simple:
+        retry:
+          enabled: false # nothing to retry: a browser update is fire-and-forget

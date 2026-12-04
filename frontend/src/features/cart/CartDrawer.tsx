@@ -1,6 +1,7 @@
-import { LogIn, ShoppingBag, X } from "lucide-react";
+import { ArrowRight, LogIn, ShoppingBag, X } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import { PizzaIllustration } from "../../components/PizzaIllustration";
 import { Button } from "../../components/ui/button";
 import { useLang } from "../../i18n";
@@ -19,6 +20,7 @@ export function CartDrawer() {
   const count = useCartCount();
   const menu = useMenu();
   const me = useMe();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!open) return;
@@ -101,14 +103,19 @@ export function CartDrawer() {
               </div>
             </dl>
             {me.data?.authenticated ? (
-              <div>
-                <Button size="lg" className="w-full" disabled>
-                  {t("cart.checkoutSoon")}
-                </Button>
-                <p className="mt-2 text-center text-xs text-stone-500">{t("cart.checkoutSoonHint")}</p>
-              </div>
+              <Button
+                size="lg"
+                className="w-full"
+                onClick={() => {
+                  setOpen(false);
+                  navigate("/checkout");
+                }}
+              >
+                {t("cart.checkout")}
+                <ArrowRight />
+              </Button>
             ) : (
-              <Button size="lg" className="w-full" onClick={() => login(lang)}>
+              <Button size="lg" className="w-full" onClick={() => login(lang, "/checkout")}>
                 <LogIn />
                 {t("cart.loginToOrder")}
               </Button>

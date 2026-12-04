@@ -1,0 +1,17 @@
+# Shared defaults (security, RabbitMQ, observability) come from the platform library's slice-defaults.yml.
+server:
+  port: 8084
+
+spring:
+  application:
+    name: kitchen
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/kitchen}
+    username: ${DB_USER:kitchen}
+    password: ${DB_PASSWORD:kitchen}
+
+slice:
+  kitchen:
+    ovens: ${KITCHEN_OVENS:3}
+    bake-time: ${KITCHEN_BAKE_TIME:20s}
+    per-extra-pizza: 2s

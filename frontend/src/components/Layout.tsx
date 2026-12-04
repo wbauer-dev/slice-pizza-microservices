@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 import { CartDrawer } from "../features/cart/CartDrawer";
 import { Header } from "./Header";
+import { CustomerLiveUpdates, ReturnAfterLogin } from "./LiveUpdates";
+import { Toaster } from "./Toaster";
 
 export function Layout() {
   const { t } = useTranslation();
@@ -18,6 +20,9 @@ export function Layout() {
         </div>
       </footer>
       <CartDrawer />
+      <Toaster />
+      <CustomerLiveUpdates />
+      <ReturnAfterLogin />
     </div>
   );
 }

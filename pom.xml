@@ -18,8 +18,14 @@
     <name>Slice – pizza delivery microservices demo</name>
 
     <modules>
+        <module>libs/contracts</module>
+        <module>libs/platform</module>
         <module>services/gateway</module>
         <module>services/catalog</module>
+        <module>services/order</module>
+        <module>services/payment</module>
+        <module>services/kitchen</module>
+        <module>services/notification</module>
     </modules>
 
     <properties>

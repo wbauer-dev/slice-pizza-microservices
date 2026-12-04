@@ -42,6 +42,11 @@ spring:
           httpclient:
             connect-timeout: 2000
             response-timeout: 10s
+          # The session cookie is the gateway's secret (BFF): services get a bearer token instead of cookies,
+          # and may not set cookies in the browser. (A WebFlux service once expired our SESSION cookie.)
+          default-filters:
+            - RemoveRequestHeader=Cookie
+            - RemoveResponseHeader=Set-Cookie
           routes:
             - id: catalog
               uri: ${CATALOG_URL:http://localhost:8081}
@@ -49,6 +54,27 @@ spring:
                 - Path=/api/menu,/api/menu/**
               filters:
                 - TokenRelay=
+            - id: order
+              uri: ${ORDER_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/orders,/api/orders/**
+              filters:
+                - TokenRelay=
+            - id: kitchen
+              uri: ${KITCHEN_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/kitchen/**
+              filters:
+                - TokenRelay=
+            # Server-Sent Events: long-lived streams, so no response timeout on this route.
+            - id: notification
+              uri: ${NOTIFICATION_URL:http://localhost:8086}
+              predicates:
+                - Path=/sse/**
+              filters:
+                - TokenRelay=
+              metadata:
+                response-timeout: -1
             # Everything else is the single-page app (nginx in compose, Vite dev server locally).
             - id: frontend
               uri: ${FRONTEND_URL:http://localhost:5173}

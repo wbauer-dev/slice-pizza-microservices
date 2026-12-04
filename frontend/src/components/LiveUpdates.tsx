@@ -1,0 +1,53 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
+import type { OrderStatusChanged } from "../features/orders/ordersApi";
+import { takeReturnTo, useMe } from "../lib/auth";
+import { useEventStream, useLiveStatus } from "../lib/live";
+import { shortId } from "../lib/time";
+import { useToasts } from "../lib/toast";
+
+/**
+ * One app-wide SSE connection for the logged-in customer. Status changes refresh the affected queries and,
+ * unless the user is looking at that order already, pop up a toast.
+ */
+export function CustomerLiveUpdates() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const queryClient = useQueryClient();
+  const location = useLocation();
+  const push = useToasts((s) => s.push);
+  const setConnected = useLiveStatus((s) => s.setConnected);
+
+  const connected = useEventStream(me.data?.authenticated ? "/sse/me" : null, (type, data) => {
+    if (type !== "order.status-changed") return;
+    const event = data as OrderStatusChanged;
+    queryClient.invalidateQueries({ queryKey: ["order", event.orderId] });
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
+    const href = `/orders/${event.orderId}`;
+    if (event.previousStatus && location.pathname !== href) {
+      push({
+        title: t(`status.${event.status}`),
+        description: t("order.title", { id: shortId(event.orderId) }),
+        tone: event.status === "CANCELLED" ? "error" : "default",
+        href,
+      });
+    }
+  });
+
+  useEffect(() => setConnected(connected), [connected, setConnected]);
+  return null;
+}
+
+/** After the login round trip the gateway lands on "/"; go back to where the user started (e.g. checkout). */
+export function ReturnAfterLogin() {
+  const me = useMe();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!me.data?.authenticated) return;
+    const path = takeReturnTo();
+    if (path) navigate(path, { replace: true });
+  }, [me.data?.authenticated, navigate]);
+  return null;
+}

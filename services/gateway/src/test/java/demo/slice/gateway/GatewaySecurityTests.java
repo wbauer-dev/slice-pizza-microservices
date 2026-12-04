@@ -13,7 +13,8 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 /** Verifies the BFF contract the SPA relies on, without a running Keycloak. */
 @SpringBootTest(properties = {
         "management.tracing.export.enabled=false",
-        "management.otlp.metrics.export.enabled=false"
+        "management.otlp.metrics.export.enabled=false",
+        "CATALOG_URL=http://localhost:1" // nothing listens there
 })
 @AutoConfigureWebTestClient
 class GatewaySecurityTests {
@@ -67,5 +68,13 @@ class GatewaySecurityTests {
                         .startsWith("http://localhost:8180/realms/pizza/protocol/openid-connect/auth")
                         .contains("code_challenge_method=S256")
                         .contains("ui_locales=de"));
+    }
+
+    @Test
+    void unreachableServiceIsA503ProblemDetail() {
+        client.get().uri("/api/menu").exchange()
+                .expectStatus().isEqualTo(503)
+                .expectHeader().contentType("application/problem+json")
+                .expectBody().jsonPath("$.type").isEqualTo("urn:slice:gateway:service-unavailable");
     }
 }

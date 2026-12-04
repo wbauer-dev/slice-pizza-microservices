@@ -22,9 +22,25 @@ export function useMe() {
   });
 }
 
-/** Full-page navigation: the gateway runs the OIDC code flow and redirects back to the app. */
-export function login(lang: Lang) {
+const RETURN_TO = "slice.returnTo";
+
+/**
+ * Full-page navigation: the gateway runs the OIDC code flow and redirects back to "/". The page to come
+ * back to is remembered in sessionStorage and restored by {@link takeReturnTo}.
+ */
+export function login(lang: Lang, returnTo?: string) {
+  if (returnTo) sessionStorage.setItem(RETURN_TO, returnTo);
   window.location.assign(`/oauth2/authorization/keycloak?lang=${lang}`);
+}
+
+export function takeReturnTo(): string | null {
+  const path = sessionStorage.getItem(RETURN_TO);
+  sessionStorage.removeItem(RETURN_TO);
+  return path && path.startsWith("/") && !path.startsWith("//") ? path : null; // app-internal paths only
+}
+
+export function hasRole(me: Me | undefined, ...roles: Role[]): boolean {
+  return !!me?.authenticated && roles.some((role) => me.roles.includes(role));
 }
 
 /** Logout is a POST (CSRF-protected) that ends the gateway session and the Keycloak session. */

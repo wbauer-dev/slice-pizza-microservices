@@ -3,7 +3,11 @@
     "title": "Slice – pizza, tracked live"
   },
   "nav": {
-    "menu": "Menu"
+    "menu": "Menu",
+    "orders": "My orders",
+    "kitchen": "Kitchen",
+    "live": "Live",
+    "liveHint": "Live connection active: status changes arrive instantly."
   },
   "language": {
     "label": "Language",
@@ -71,9 +75,8 @@
     "delivery": "Delivery",
     "free": "Free",
     "total": "Total",
-    "loginToOrder": "Log in to order",
-    "checkoutSoon": "Order – coming soon",
-    "checkoutSoonHint": "Checkout arrives with the order service in milestone 2."
+    "checkout": "Checkout",
+    "loginToOrder": "Log in to order"
   },
   "footer": {
     "demo": "Slice is a demo project for a microservices architecture. All data is fictitious."
@@ -81,5 +84,97 @@
   "notFound": {
     "title": "This page does not exist",
     "back": "Back to the menu"
+  },
+  "status": {
+    "PAYMENT_PENDING": "Checking payment",
+    "PAID": "Paid",
+    "PREPARING": "In the oven",
+    "BAKED": "Baked",
+    "OUT_FOR_DELIVERY": "On the way",
+    "DELIVERED": "Delivered",
+    "REFUND_PENDING": "Refunding",
+    "CANCELLED": "Cancelled"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "back": "Keep shopping",
+    "address": "Delivery address",
+    "addressHint": "Demo addresses around the pizzeria – free choice on a map arrives with delivery.",
+    "payment": "Payment",
+    "paymentHint": "Demo: nothing is charged. The test card decides how the payment ends.",
+    "cardOk": "Test card •••• 4242",
+    "cardOkHint": "will be approved",
+    "cardDeclined": "Test card •••• 0002",
+    "cardDeclinedHint": "will be declined – shows the saga's unhappy path",
+    "summary": "Your order",
+    "placeOrder": "Place order",
+    "placing": "Sending …",
+    "emptyTitle": "Nothing in your cart yet",
+    "loginTitle": "Please log in",
+    "loginText": "You need an account to order – for the demo, e.g. anna / pizza."
+  },
+  "order": {
+    "title": "Order #{{id}}",
+    "placedAt": "Placed {{time}}",
+    "items": "Items",
+    "total": "Total",
+    "address": "Delivery address",
+    "payment": "Payment",
+    "notFound": "This order does not exist (or belongs to someone else).",
+    "headline": {
+      "PAYMENT_PENDING": "Checking your payment …",
+      "PAID": "Paid! Your order is waiting for a free oven.",
+      "PREPARING": "Your pizza is in the oven",
+      "BAKED": "Baked – waiting for a courier",
+      "OUT_FOR_DELIVERY": "On its way to you",
+      "DELIVERED": "Enjoy your meal!",
+      "REFUND_PENDING": "Refunding your payment …",
+      "CANCELLED": "Order cancelled"
+    },
+    "cancel": {
+      "PAYMENT_DECLINED": "Your card was declined. Nothing was charged.",
+      "KITCHEN_REJECTED": "The kitchen could not prepare your order. The amount has been refunded."
+    },
+    "steps": {
+      "PAYMENT_PENDING": "Ordered",
+      "PAID": "Paid",
+      "PREPARING": "In the oven",
+      "BAKED": "Baked",
+      "OUT_FOR_DELIVERY": "On the way",
+      "DELIVERED": "Delivered"
+    },
+    "courier": "Courier: {{name}}"
+  },
+  "orders": {
+    "title": "My orders",
+    "empty": "You have not ordered anything yet.",
+    "toMenu": "See the menu",
+    "pizzas_one": "{{count}} pizza",
+    "pizzas_other": "{{count}} pizzas"
+  },
+  "kitchen": {
+    "title": "Kitchen",
+    "subtitle": "Live board: tickets arrive through RabbitMQ, status changes via Server-Sent Events.",
+    "oven": "Oven {{n}}",
+    "free": "free",
+    "remaining": "{{s}} s left",
+    "columns": {
+      "QUEUED": "Queue",
+      "BAKING": "In the oven",
+      "READY": "Ready",
+      "PICKED_UP": "Picked up"
+    },
+    "empty": "No tickets",
+    "noAccess": "The kitchen board is for the kitchen team only (e.g. chef / pizza)."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "unavailable": "A service is not reachable right now. Try again in a moment.",
+    "pizzaUnavailable": "A pizza in your cart is no longer available.",
+    "loginRequired": "Please log in.",
+    "forbidden": "You are not allowed to do that."
+  },
+  "common": {
+    "close": "Close"
   }
 }

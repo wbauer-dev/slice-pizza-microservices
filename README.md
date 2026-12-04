@@ -36,8 +36,8 @@ All credentials in this repository are demo credentials for local use only.
 | Milestone | |
 |---|---|
 | M1 Foundation: gateway (BFF + Keycloak login), catalog, frontend shell | ✅ |
-| M2 Ordering core: order, kitchen, notification (SSE), checkout, live tracking | next |
-| M3 Payment and compensation | |
+| M2 Ordering core: order (saga), payment, kitchen, notification (SSE), checkout, live tracking, kitchen board | ✅ |
+| M3 Compensation: ingredient outage → refund | next |
 | M4 Delivery and live map | |
 | M5 Ops panel and observability | |
 
@@ -45,8 +45,8 @@ All credentials in this repository are demo credentials for local use only.
 
 ```bash
 docker compose up -d postgres rabbitmq keycloak lgtm   # infrastructure only
-./mvnw -pl services/catalog spring-boot:run           # each service in its own terminal / IDE
-./mvnw -pl services/gateway spring-boot:run
+./mvnw install -DskipTests                            # once, so the shared libs are in ~/.m2
+./mvnw -pl services/order spring-boot:run             # likewise catalog, payment, kitchen, notification, gateway
 cd frontend && npm install && npm run dev             # http://localhost:5173
 ```
 
@@ -55,7 +55,19 @@ Tests use Testcontainers, so Docker must be running: `./mvnw verify`.
 
 ## Things to try
 
-- Switch the language (DE/EN). The Keycloak login page follows the app language.
-- Log in as `anna` and look at the traces in Grafana → Explore → Tempo: one request spans gateway → catalog.
-- `docker compose stop catalog`: the menu shows a friendly error. Run `docker compose start catalog`,
-  then press *Try again*.
+1. **Order and watch:** log in as `anna`, add pizzas, check out with test card *4242*. The tracking page
+   updates live: payment → oven → baked. In a private window or another browser (cookies are per
+   browser), log in as `chef` and open **Kitchen**: tickets queue up, three ovens bake, progress bars run.
+2. **Unhappy path:** check out with test card *0002*. Payment declines and the order is cancelled.
+3. **Resilience:** `docker compose stop kitchen`, then place two orders. They stay *paid*, and
+   `kitchen.commands` in the RabbitMQ UI holds the waiting messages. Run `docker compose start kitchen`
+   and they are baked as if nothing happened.
+4. **Fail fast:** `docker compose stop catalog`. The menu shows a friendly error and checkout answers 503,
+   while orders already in flight are not affected.
+5. **One trace across all services:** Grafana → Explore → Tempo, TraceQL `{resource.service.name="payment"}`.
+   A single order spans gateway → order → payment → kitchen → notification.
+6. **Faster demos:** `SIMULATION_SPEED=3 docker compose up -d` makes payment and baking three times
+   faster. `KITCHEN_OVENS=1` makes the queue grow quickly.
+7. Switch the language (DE/EN). The Keycloak login page follows the app language.
+
+Deliveries arrive in M4. Until then, baked orders wait in `delivery.commands` for the delivery service.

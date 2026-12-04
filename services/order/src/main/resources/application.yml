@@ -1,0 +1,30 @@
+# Shared defaults (security, RabbitMQ, observability) come from the platform library's slice-defaults.yml.
+server:
+  port: 8082
+
+spring:
+  application:
+    name: order
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/orders}
+    username: ${DB_USER:orders}
+    password: ${DB_PASSWORD:orders}
+  http:
+    serviceclient:
+      catalog:
+        base-url: ${CATALOG_URL:http://localhost:8081}
+        connect-timeout: 1s
+        read-timeout: 2s
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        disable-time-limiter: true # the HTTP timeouts above already bound the call
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      catalog:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s

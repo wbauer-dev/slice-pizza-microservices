@@ -1,0 +1,68 @@
+package demo.slice.platform.messaging;
+
+import demo.slice.contracts.Command;
+import demo.slice.contracts.Event;
+import demo.slice.contracts.MessageTypes;
+import demo.slice.contracts.Messaging;
+import demo.slice.contracts.PizzaMessage;
+import java.util.Date;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.core.MessageDeliveryMode;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+/**
+ * Sends commands and events. Inside a transaction the message is sent only after the commit, so no
+ * consumer ever sees a message about state that was rolled back.
+ *
+ * <p>Known gap (documented in ARCHITECTURE.md §6.3): if the broker is unreachable right after the commit,
+ * the message is lost. A transactional outbox closes that gap later.
+ */
+public class PizzaPublisher {
+
+    private static final Logger log = LoggerFactory.getLogger(PizzaPublisher.class);
+
+    private final RabbitTemplate rabbit;
+    private final String appId;
+
+    public PizzaPublisher(RabbitTemplate rabbit, String appId) {
+        this.rabbit = rabbit;
+        this.appId = appId;
+    }
+
+    public void publish(PizzaMessage message) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    send(message);
+                }
+            });
+        } else {
+            send(message);
+        }
+    }
+
+    private void send(PizzaMessage message) {
+        String type = MessageTypes.typeOf(message);
+        String exchange = message instanceof Command ? Messaging.COMMANDS_EXCHANGE : Messaging.EVENTS_EXCHANGE;
+        rabbit.convertAndSend(exchange, type, message, amqpMessage -> {
+            var properties = amqpMessage.getMessageProperties();
+            properties.setType(type);
+            properties.setAppId(appId);
+            properties.setTimestamp(new Date());
+            if (message.orderId() != null) {
+                properties.setCorrelationId(message.orderId().toString());
+            }
+            if (message instanceof Event.DeliveryPosition) {
+                // High-frequency and only interesting right now: not persisted, expires quickly.
+                properties.setDeliveryMode(MessageDeliveryMode.NON_PERSISTENT);
+                properties.setExpiration("5000");
+            }
+            return amqpMessage;
+        });
+        log.debug("Published {} for order {}", type, message.orderId());
+    }
+}

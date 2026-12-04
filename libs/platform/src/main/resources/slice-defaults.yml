@@ -1,0 +1,73 @@
+# Defaults shared by every Slice service (lowest precedence: application.yml and env vars win).
+# URLs default to a local developer setup; docker-compose.yml overrides them.
+spring:
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+  webflux:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Keys over the internal URL, "iss" validated against the public URL (ARCHITECTURE.md §7.2).
+          jwk-set-uri: ${KEYCLOAK_INTERNAL_URL:http://localhost:8180}/realms/pizza/protocol/openid-connect/certs
+          issuer-uri: ${KEYCLOAK_PUBLIC_URL:http://localhost:8180}/realms/pizza
+          audiences: pizza-api
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:pizza}
+    password: ${RABBITMQ_PASSWORD:pizza}
+    template:
+      observation-enabled: true # trace context travels in message headers
+    listener:
+      simple:
+        observation-enabled: true
+        prefetch: 1 # a stopped service leaves its work visibly in the queue
+        default-requeue-rejected: false # failed messages go to the dead-letter queue, not back to the head
+        retry:
+          enabled: true
+          max-retries: 3
+          initial-interval: 500ms
+          multiplier: 2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  observations:
+    enable:
+      spring.security: false # filter-chain spans are noise in this demo
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_URL:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        url: ${OTLP_URL:http://localhost:4318}/v1/metrics
+        step: 15s
+
+slice:
+  simulation:
+    speed: ${SIMULATION_SPEED:1.0}

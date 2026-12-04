@@ -4,14 +4,13 @@ import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
 import { useCart, useCartCount } from "../features/cart/cartStore";
 import { LANGUAGES, useLang } from "../i18n";
-import { login, logout, useMe, type Me } from "../lib/auth";
+import { hasRole, login, logout, useMe, type Me } from "../lib/auth";
+import { useLiveStatus } from "../lib/live";
 import { cn } from "../lib/utils";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 
 export function Header() {
-  const { t } = useTranslation();
-
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200/70 bg-cream/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
@@ -20,28 +19,61 @@ export function Header() {
           <span className="font-display text-2xl font-bold tracking-tight text-crust">Slice</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 sm:flex">
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) =>
-              cn(
-                "rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
-                isActive ? "bg-crust/5 text-crust" : "text-stone-600 hover:text-crust",
-              )
-            }
-          >
-            {t("nav.menu")}
-          </NavLink>
-        </nav>
+        <MainNav />
 
         <div className="ml-auto flex items-center gap-2">
+          <LiveIndicator />
           <LanguageSwitcher />
           <AccountArea />
           <CartButton />
         </div>
       </div>
     </header>
+  );
+}
+
+function MainNav() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const links = [
+    { to: "/", label: t("nav.menu"), show: true },
+    { to: "/orders", label: t("nav.orders"), show: !!me.data?.authenticated },
+    { to: "/kitchen", label: t("nav.kitchen"), show: hasRole(me.data, "kitchen", "admin") },
+  ].filter((l) => l.show);
+
+  return (
+    <nav className="hidden items-center gap-1 md:flex">
+      {links.map((link) => (
+        <NavLink
+          key={link.to}
+          to={link.to}
+          end={link.to === "/"}
+          className={({ isActive }) =>
+            cn(
+              "rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
+              isActive ? "bg-crust/5 text-crust" : "text-stone-600 hover:text-crust",
+            )
+          }
+        >
+          {link.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function LiveIndicator() {
+  const { t } = useTranslation();
+  const connected = useLiveStatus((s) => s.connected);
+  if (!connected) return null;
+  return (
+    <span title={t("nav.liveHint")} className="hidden items-center gap-1.5 px-2 text-xs font-semibold text-emerald-700 lg:inline-flex">
+      <span className="relative flex size-2">
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+        <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+      </span>
+      {t("nav.live")}
+    </span>
   );
 }
 

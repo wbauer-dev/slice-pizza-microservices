@@ -1,0 +1,17 @@
+# Shared defaults (RabbitMQ, observability) come from the platform library's slice-defaults.yml.
+# Payment has no public API; it only talks to RabbitMQ.
+server:
+  port: 8083
+
+spring:
+  application:
+    name: payment
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/payment}
+    username: ${DB_USER:payment}
+    password: ${DB_PASSWORD:payment}
+
+slice:
+  payment:
+    latency: ${PAYMENT_LATENCY:1200ms}
+    decline-rate: ${PAYMENT_DECLINE_RATE:0.0}

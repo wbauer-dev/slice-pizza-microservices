@@ -36,7 +36,7 @@ This document records the architecture decisions. Implementation status is track
 | Spring Cloud | Release train | 2026.0.0 |
 | Build | Maven multi-module + Maven Wrapper | 3.9 |
 | API gateway / BFF | Spring Cloud Gateway Server WebFlux | 5.1 (via BOM) |
-| Messaging | RabbitMQ with Spring AMQP | 4.4 / 4.2 |
+| Messaging | RabbitMQ with Spring AMQP (`spring-boot-starter-rabbitmq`; in Boot 4.2 `-starter-amqp` is the AMQP 1.0 client) | 4.4 / 4.2 |
 | Database | PostgreSQL, Flyway, Spring Data JPA | 18 |
 | Identity | Keycloak | 26.8 |
 | Observability | OpenTelemetry (Spring Boot starter) → `grafana/otel-lgtm` (Grafana, Tempo, Prometheus, Loki) | 0.42 |
@@ -87,7 +87,7 @@ This document records the architecture decisions. Implementation status is track
 | **order** | 8082 | `orders` | Order lifecycle, **saga orchestrator**, price snapshot via catalog | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}` |
 | **payment** | 8083 | `payment` | Mock payment: authorize and refund | – |
 | **kitchen** | 8084 | `kitchen` | Kitchen tickets, oven simulation, ingredient stock | `GET /api/kitchen/tickets`, `GET/PUT /api/kitchen/ingredients` |
-| **delivery** | 8085 | `delivery` | Courier pool, route simulation, position stream | `GET /api/delivery/couriers`, `GET /api/delivery/addresses` |
+| **delivery** | 8085 | `delivery` | Courier pool, route simulation, position stream | `GET /api/delivery/couriers` |
 | **notification** | 8086 | – (stateless) | Fans RabbitMQ events out to browsers via Server-Sent Events | `GET /sse/me`, `GET /sse/kitchen`, `GET /sse/ops` |
 | **frontend** | 80 | – | Static React build served by nginx | `/**` |
 
@@ -167,10 +167,12 @@ An optional random decline rate (`PAYMENT_DECLINE_RATE`, default `0`) is availab
 | `delivery.commands` | `pizza.commands` | `delivery.*` |
 | `order.events` | `pizza.events` | `payment.*`, `kitchen.*`, `delivery.assigned`, `delivery.picked-up`, `delivery.delivered` |
 | `kitchen.events` | `pizza.events` | `delivery.picked-up` (clears the ticket from the board) |
-| `notification.<instance>` | `pizza.events` | `order.status-changed`, `kitchen.*`, `delivery.*`. Exclusive and auto-delete, one per instance, so `--scale notification=2` works |
+| `notification.<instance>` | `pizza.events` | `#` (everything; filtered per stream). Exclusive and auto-delete, one per instance, so `--scale notification=2` works |
 
-Topology is declared in code (Spring AMQP `Declarables`) by the consuming service. The publishing
-side declares only the exchanges.
+Topology is declared in code (Spring AMQP `Declarables`) using the canonical factories in
+`libs/platform` (`Topology`), so all declarations of a queue have identical arguments. Consumers declare
+their queues. The order service, as orchestrator, **also declares the command queues it sends to**, so
+commands wait in RabbitMQ while a participant is down or not deployed yet. Try `docker compose stop kitchen`.
 
 ### 6.2 Message catalog
 
@@ -211,6 +213,13 @@ All payloads are Java records in the shared module `libs/contracts`.
 
 ---
 
+### 6.4 Shared libraries
+
+| Module | Contents |
+|---|---|
+| `libs/contracts` | Plain Java records, no dependencies. Sealed interfaces `Command` / `Event` (so consumers can `switch` exhaustively), enums, `MessageTypes` (type name = routing key = `__TypeId__`), queue and exchange names |
+| `libs/platform` | Spring Boot auto-configuration every service uses: `slice-defaults.yml` (lowest-precedence defaults for security, RabbitMQ, observability via an `EnvironmentPostProcessor`), JSON message converter with logical type ids, exchange declarations, `Topology`, `PizzaPublisher` (sends after commit), `ProcessedMessages` (idempotency), actuator span filter |
+
 ## 7. Security (Keycloak)
 
 ### 7.1 Pattern: Backend for Frontend (BFF)
@@ -233,6 +242,12 @@ send cookies.
 
 **CSRF:** the gateway issues an `XSRF-TOKEN` cookie that JavaScript can read. The SPA echoes it in
 `X-XSRF-TOKEN` on every mutating request.
+
+**Cookies never cross the gateway** (default filters `RemoveRequestHeader=Cookie` and
+`RemoveResponseHeader=Set-Cookie`). Services get a bearer token instead, and they cannot set cookies in the
+browser. Lesson learned in M2: the gateway forwarded the browser's `SESSION` cookie to the WebFlux
+notification service. That service didn't know the session id, answered with `SESSION=; Max-Age=0`, and
+logged the user out as soon as the SSE stream opened. `DownstreamIsolationTests` guards against this.
 
 ### 7.2 Downstream services = resource servers
 
@@ -312,7 +327,7 @@ All credentials in this repo (`.env`, realm export) are **demo credentials**, do
 | Route | View | Access |
 |---|---|---|
 | `/` | Menu with cart drawer | public |
-| `/checkout` | Address (preset list or click on map), test card selection | customer |
+| `/checkout` | Address (preset list; pin on the map in M4), test card selection | customer |
 | `/orders` / `/orders/:id` | Order history / live tracking: progress stepper + courier map | customer |
 | `/kitchen` | Live kanban: queued → in oven → ready → picked up | kitchen |
 | `/ops` | Service health, queue depths, dead-letter queues, ingredient toggles, "rush hour" button, links to Grafana / RabbitMQ / Keycloak | admin |
@@ -334,7 +349,7 @@ All timings scale with `SIMULATION_SPEED` (default `1.0`; `2.0` = twice as fast)
 
 - **Routes:** straight-line interpolation over a few waypoints. There is no routing engine (an OSRM
   container would cost gigabytes).
-- **Addresses:** about 12 preset addresses around the pizzeria, or a pin dropped on the map. No geocoding.
+- **Addresses:** preset demo addresses around the pizzeria (`frontend/src/features/checkout/addresses.ts`); M4 adds a pin dropped on the map. No geocoding.
 - **"Rush hour":** the ops panel fires about 20 orders with random pizzas and addresses through the
   normal API, so queues, ovens and couriers visibly saturate.
 
@@ -354,7 +369,7 @@ All timings scale with `SIMULATION_SPEED` (default `1.0`; `2.0` = twice as fast)
 - **Business metrics:** `pizza.orders` (by status), `pizza.kitchen.queue`, `pizza.delivery.active`. A
   provisioned "Slice" Grafana dashboard ships in milestone 5.
 - **Logs:** structured console logs with `traceId` / `spanId`.
-- **Known noise (M5):** health-check requests create spans; an `ObservationPredicate` will drop `/actuator/**`.
+- **Noise filters:** an `ObservationPredicate` in `libs/platform` drops `/actuator/**` spans; Spring Security filter-chain observations are disabled.
 
 ---
 
@@ -414,8 +429,8 @@ Every service config defaults to `localhost` URLs. Compose overrides them with e
 | # | Milestone | Content |
 |---|---|---|
 | **M1** ✅ | Foundation (done 2026-12-04) | Maven parent and wrapper; Compose with Postgres, RabbitMQ, Keycloak (realm import), LGTM; gateway as BFF (login/logout, `/api/me`, CSRF, token relay); catalog with bilingual seed menu; frontend shell (layout, DE/EN, login/logout, menu with SVG pizzas, cart drawer) |
-| **M2** | Ordering core | `libs/contracts`; order service (state machine, orchestration, catalog client with circuit breaker); kitchen (tickets, ovens); notification (SSE); frontend checkout, live order tracking, kitchen board |
-| **M3** | Payment and compensation | Payment service; declined test card; ingredient outage → refund → cancel |
+| **M2** ✅ | Ordering core (done 2026-12-04) | `libs/contracts` and `libs/platform`; order service (state machine, orchestration, catalog client with circuit breaker); **payment** (authorize, declined test card, refund handler; moved here from M3, otherwise no order gets past `PAYMENT_PENDING`); kitchen (tickets, ovens); notification (SSE); gateway routes and 503 handling; frontend checkout, live order tracking with toasts, order history, kitchen board |
+| **M3** | Compensation | Kitchen ingredient stock; ingredient outage → `kitchen.rejected` → refund → cancel; random decline rate demo; dead-letter queue walkthrough |
 | **M4** | Delivery | Delivery service, courier simulation, live map on the tracking page |
 | **M5** | Ops and observability | Ops panel (health, queues, DLQs, ingredient toggles, rush hour); Grafana dashboard; trace walkthrough; E2E test; README demo script |
 | later | Optional | Transactional outbox; per-service RabbitMQ users; Keycloak login theme; GraalVM native images |

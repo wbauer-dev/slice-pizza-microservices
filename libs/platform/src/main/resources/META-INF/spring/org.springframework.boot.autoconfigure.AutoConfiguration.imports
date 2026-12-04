@@ -1,0 +1,2 @@
+demo.slice.platform.messaging.MessagingAutoConfiguration
+demo.slice.platform.observability.ObservabilityAutoConfiguration

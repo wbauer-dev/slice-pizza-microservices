@@ -18,6 +18,8 @@ x-common-env: &common-env
   KEYCLOAK_PUBLIC_URL: http://localhost:8180
   KEYCLOAK_INTERNAL_URL: http://keycloak:8080
   OTLP_URL: http://lgtm:4318
+  RABBITMQ_HOST: rabbitmq
+  SIMULATION_SPEED: ${SIMULATION_SPEED:-1.0} # e.g. SIMULATION_SPEED=3 docker compose up
 
 services:
   # ---------------------------------------------------------------- infrastructure
@@ -119,6 +121,79 @@ services:
       retries: 30
       start_period: 20s
 
+  order:
+    <<: *java-service
+    build:
+      <<: *java-build
+      args:
+        MODULE: order
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/orders
+      CATALOG_URL: http://catalog:8081
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health/readiness | grep -q UP"]
+
+  payment:
+    <<: *java-service
+    build:
+      <<: *java-build
+      args:
+        MODULE: payment
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/payment
+      PAYMENT_DECLINE_RATE: ${PAYMENT_DECLINE_RATE:-0.0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health/readiness | grep -q UP"]
+
+  kitchen:
+    <<: *java-service
+    build:
+      <<: *java-build
+      args:
+        MODULE: kitchen
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/kitchen
+      KITCHEN_OVENS: ${KITCHEN_OVENS:-3}
+      KITCHEN_BAKE_TIME: ${KITCHEN_BAKE_TIME:-20s}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health/readiness | grep -q UP"]
+
+  notification:
+    <<: *java-service
+    build:
+      <<: *java-build
+      args:
+        MODULE: notification
+    environment:
+      <<: *common-env
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8086/actuator/health/readiness | grep -q UP"]
+
   gateway:
     <<: *java-service
     build:
@@ -129,13 +204,15 @@ services:
       <<: *common-env
       KEYCLOAK_CLIENT_SECRET: pizza-gateway-secret
       CATALOG_URL: http://catalog:8081
+      ORDER_URL: http://order:8082
+      KITCHEN_URL: http://kitchen:8084
+      NOTIFICATION_URL: http://notification:8086
       FRONTEND_URL: http://frontend:80
     ports:
       - "8080:8080"
+    # Only Keycloak is a hard dependency: a stopped service shows up as 503, which is part of the demo.
     depends_on:
       keycloak:
-        condition: service_healthy
-      catalog:
         condition: service_healthy
       frontend:
         condition: service_started

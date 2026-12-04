@@ -3,7 +3,11 @@
     "title": "Slice – Pizza, live verfolgt"
   },
   "nav": {
-    "menu": "Speisekarte"
+    "menu": "Speisekarte",
+    "orders": "Meine Bestellungen",
+    "kitchen": "Küche",
+    "live": "Live",
+    "liveHint": "Live-Verbindung aktiv: Statusänderungen kommen sofort an."
   },
   "language": {
     "label": "Sprache",
@@ -71,9 +75,8 @@
     "delivery": "Lieferung",
     "free": "Gratis",
     "total": "Gesamt",
-    "loginToOrder": "Anmelden und bestellen",
-    "checkoutSoon": "Bestellen – bald verfügbar",
-    "checkoutSoonHint": "Der Bestellvorgang kommt mit dem Order-Service in Meilenstein 2."
+    "checkout": "Zur Kasse",
+    "loginToOrder": "Anmelden und bestellen"
   },
   "footer": {
     "demo": "Slice ist ein Demo-Projekt für eine Microservices-Architektur. Alle Daten sind fiktiv."
@@ -81,5 +84,97 @@
   "notFound": {
     "title": "Diese Seite gibt es nicht",
     "back": "Zurück zur Speisekarte"
+  },
+  "status": {
+    "PAYMENT_PENDING": "Zahlung wird geprüft",
+    "PAID": "Bezahlt",
+    "PREPARING": "Im Ofen",
+    "BAKED": "Fertig gebacken",
+    "OUT_FOR_DELIVERY": "Unterwegs",
+    "DELIVERED": "Geliefert",
+    "REFUND_PENDING": "Wird erstattet",
+    "CANCELLED": "Storniert"
+  },
+  "checkout": {
+    "title": "Kasse",
+    "back": "Weiter einkaufen",
+    "address": "Lieferadresse",
+    "addressHint": "Demo-Adressen rund um die Pizzeria – die Karte mit freier Auswahl kommt mit der Lieferung.",
+    "payment": "Zahlung",
+    "paymentHint": "Demo: Es wird nichts abgebucht. Die Testkarte entscheidet, wie die Zahlung ausgeht.",
+    "cardOk": "Testkarte •••• 4242",
+    "cardOkHint": "wird genehmigt",
+    "cardDeclined": "Testkarte •••• 0002",
+    "cardDeclinedHint": "wird abgelehnt – zeigt den Abbruch der Saga",
+    "summary": "Deine Bestellung",
+    "placeOrder": "Jetzt bestellen",
+    "placing": "Wird gesendet …",
+    "emptyTitle": "Noch nichts im Warenkorb",
+    "loginTitle": "Bitte melde dich an",
+    "loginText": "Zum Bestellen brauchst du ein Konto – für die Demo z. B. anna / pizza."
+  },
+  "order": {
+    "title": "Bestellung #{{id}}",
+    "placedAt": "Bestellt {{time}}",
+    "items": "Artikel",
+    "total": "Gesamt",
+    "address": "Lieferadresse",
+    "payment": "Zahlung",
+    "notFound": "Diese Bestellung gibt es nicht (oder sie gehört jemand anderem).",
+    "headline": {
+      "PAYMENT_PENDING": "Wir prüfen deine Zahlung …",
+      "PAID": "Bezahlt! Deine Bestellung wartet auf einen freien Ofen.",
+      "PREPARING": "Deine Pizza ist im Ofen",
+      "BAKED": "Fertig gebacken – wartet auf einen Fahrer",
+      "OUT_FOR_DELIVERY": "Unterwegs zu dir",
+      "DELIVERED": "Guten Appetit!",
+      "REFUND_PENDING": "Wir erstatten deine Zahlung …",
+      "CANCELLED": "Bestellung storniert"
+    },
+    "cancel": {
+      "PAYMENT_DECLINED": "Deine Karte wurde abgelehnt. Es wurde nichts abgebucht.",
+      "KITCHEN_REJECTED": "Die Küche konnte deine Bestellung nicht zubereiten. Der Betrag wurde erstattet."
+    },
+    "steps": {
+      "PAYMENT_PENDING": "Bestellt",
+      "PAID": "Bezahlt",
+      "PREPARING": "Im Ofen",
+      "BAKED": "Gebacken",
+      "OUT_FOR_DELIVERY": "Unterwegs",
+      "DELIVERED": "Geliefert"
+    },
+    "courier": "Fahrer: {{name}}"
+  },
+  "orders": {
+    "title": "Meine Bestellungen",
+    "empty": "Du hast noch nichts bestellt.",
+    "toMenu": "Zur Speisekarte",
+    "pizzas_one": "{{count}} Pizza",
+    "pizzas_other": "{{count}} Pizzen"
+  },
+  "kitchen": {
+    "title": "Küche",
+    "subtitle": "Live-Board: Tickets kommen über RabbitMQ, Statuswechsel per Server-Sent Events.",
+    "oven": "Ofen {{n}}",
+    "free": "frei",
+    "remaining": "noch {{s}} s",
+    "columns": {
+      "QUEUED": "Warteschlange",
+      "BAKING": "Im Ofen",
+      "READY": "Fertig",
+      "PICKED_UP": "Abgeholt"
+    },
+    "empty": "Keine Tickets",
+    "noAccess": "Das Küchen-Board ist nur für das Küchenteam (z. B. chef / pizza)."
+  },
+  "errors": {
+    "generic": "Da ist etwas schiefgegangen. Bitte versuch es noch einmal.",
+    "unavailable": "Ein Service ist gerade nicht erreichbar. Versuch es gleich noch einmal.",
+    "pizzaUnavailable": "Eine Pizza in deinem Warenkorb ist nicht mehr verfügbar.",
+    "loginRequired": "Bitte melde dich an.",
+    "forbidden": "Dafür fehlt dir die Berechtigung."
+  },
+  "common": {
+    "close": "Schließen"
   }
 }
