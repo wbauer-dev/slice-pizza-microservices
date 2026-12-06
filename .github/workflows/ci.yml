@@ -24,6 +24,9 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
+      - name: Download Maven
+        # the wrapper downloads Maven itself; downloads from Maven Central occasionally fail on runners
+        run: for attempt in 1 2 3; do ./mvnw -B -v && break; sleep 15; done
       - name: Build and test
         run: ./mvnw -B -ntp verify
       - name: Upload test reports
