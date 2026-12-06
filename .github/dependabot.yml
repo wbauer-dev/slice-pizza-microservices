@@ -22,6 +22,15 @@ updates:
     directories: [/docker, /frontend]
     schedule:
       interval: monthly
+    # Java (25) and Node (24) are LTS choices and nginx stays on the stable (even) line; those are bumped by hand.
+    # The floating tags (25-jre-alpine, 24-alpine, 1.30-alpine) still pick up patch releases on every build.
+    ignore:
+      - dependency-name: maven
+      - dependency-name: eclipse-temurin
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+      - dependency-name: nginx
+        update-types: [version-update:semver-major, version-update:semver-minor]
   - package-ecosystem: github-actions
     directory: /
     schedule:
