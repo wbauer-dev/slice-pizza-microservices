@@ -4,7 +4,7 @@
 # The build stage compiles the whole Maven reactor once and does not depend on MODULE, so BuildKit
 # reuses it for every service. The runtime stage copies one module's layers, chosen by --build-arg MODULE.
 
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /src
 COPY pom.xml .
 COPY libs libs
