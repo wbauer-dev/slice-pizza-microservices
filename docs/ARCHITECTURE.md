@@ -5,7 +5,7 @@ orders pizza, and the order moves through payment, kitchen and delivery while th
 a progress tracker, a kitchen board and a courier moving on a map.
 
 This document records the architecture decisions. Implementation status is tracked in
-[Milestones](#14-milestones).
+[Milestones](#14-milestones). All other documentation: [docs/README.md](README.md).
 
 ---
 

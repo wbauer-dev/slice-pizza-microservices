@@ -1,0 +1,69 @@
+name: End-to-end
+
+# Starts the whole stack with Docker Compose and runs the Playwright suite against it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1" # Mondays, catches drift in images and dependencies
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Playwright against docker compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start the stack
+        run: docker compose up -d --build
+
+      - name: Wait until every service is healthy
+        run: |
+          for i in $(seq 1 120); do
+            healthy=$(docker compose ps --format '{{.Service}} {{.Health}}' | grep -c ' healthy$' || true)
+            if [ "$healthy" -ge 11 ] && curl -sf http://localhost:8080/actuator/health/readiness > /dev/null; then
+              docker compose ps
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose ps
+          exit 1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Run Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: Service logs
+        if: failure()
+        run: docker compose ps && docker compose logs --tail=200
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v

@@ -1,0 +1,10 @@
+Slice – pizza delivery microservices demo
+Copyright 2026 The Slice Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It bundles the following third-party works:
+
+- Fraunces and Inter typefaces (SIL Open Font License 1.1), used by the frontend via @fontsource and
+  copied into the Keycloak login theme: infra/keycloak/themes/slice/login/resources/fonts/
+- Map data and tiles © OpenStreetMap contributors (ODbL), loaded at runtime by the browser.

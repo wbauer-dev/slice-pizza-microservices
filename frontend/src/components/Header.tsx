@@ -19,7 +19,7 @@ export function Header() {
           <span className="font-display text-2xl font-bold tracking-tight text-crust">Slice</span>
         </Link>
 
-        <MainNav />
+        <MainNav className="hidden md:flex" />
 
         <div className="ml-auto flex items-center gap-2">
           <LiveIndicator />
@@ -28,11 +28,13 @@ export function Header() {
           <CartButton />
         </div>
       </div>
+      {/* small screens: the same links in a second, scrollable row */}
+      <MainNav className="flex overflow-x-auto px-3 pb-2 md:hidden" />
     </header>
   );
 }
 
-function MainNav() {
+function MainNav({ className }: { className: string }) {
   const { t } = useTranslation();
   const me = useMe();
   const links = [
@@ -43,7 +45,7 @@ function MainNav() {
   ].filter((l) => l.show);
 
   return (
-    <nav className="hidden items-center gap-1 md:flex">
+    <nav className={cn("items-center gap-1", className)}>
       {links.map((link) => (
         <NavLink
           key={link.to}
@@ -51,7 +53,7 @@ function MainNav() {
           end={link.to === "/"}
           className={({ isActive }) =>
             cn(
-              "rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
+              "shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
               isActive ? "bg-crust/5 text-crust" : "text-stone-600 hover:text-crust",
             )
           }
