@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { useCourierPositions, type DeliveryPositionEvent } from "../features/delivery/deliveryApi";
@@ -49,6 +49,22 @@ export function CustomerLiveUpdates() {
   });
 
   useEffect(() => setConnected(connected), [connected, setConnected]);
+  return null;
+}
+
+/** Tells the user once when the server ended the session (instead of silently failing requests). */
+export function SessionWatcher() {
+  const { t } = useTranslation();
+  const me = useMe();
+  const push = useToasts((s) => s.push);
+  const wasLoggedIn = useRef<boolean | undefined>(undefined);
+  const authenticated = me.data?.authenticated;
+  useEffect(() => {
+    if (wasLoggedIn.current === true && authenticated === false) {
+      push({ title: t("auth.sessionEnded"), description: t("auth.sessionEndedHint"), tone: "error" });
+    }
+    if (authenticated !== undefined) wasLoggedIn.current = authenticated;
+  }, [authenticated, push, t]);
   return null;
 }
 

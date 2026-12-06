@@ -8,6 +8,16 @@ const gateway = { target: "http://localhost:8080", changeOrigin: false };
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // React and the router change rarely: their own chunk caches across app releases.
+        codeSplitting: {
+          groups: [{ name: "react", test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ }],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,

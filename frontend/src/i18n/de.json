@@ -24,7 +24,9 @@
       "customer": "Kunde",
       "kitchen": "Küche",
       "admin": "Admin"
-    }
+    },
+    "sessionEnded": "Deine Sitzung ist abgelaufen",
+    "sessionEndedHint": "Bitte melde dich erneut an."
   },
   "hero": {
     "eyebrow": "Microservices-Demo",

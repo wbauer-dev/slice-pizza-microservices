@@ -3,6 +3,23 @@
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- A browser tab that outlived its session (gateway restart, expired or revoked Keycloak session) kept polling and
+  reconnecting, filling the console with 401 errors while still showing the user as logged in. The frontend now
+  re-checks the session on the first 401, on a refused live stream and when the tab regains focus. It switches
+  to "logged out" with a notice, stops role-gated polling and does not retry 401/403/404 responses.
+- When Keycloak had ended a session (e.g. after a Keycloak restart), the gateway answered the first API call with
+  500 and every later one with a redirect to Keycloak, which `fetch()` cannot follow (a flood of CORS errors),
+  while `/api/me` still said "logged in". The gateway now invalidates such a session and answers 401
+  (`urn:slice:gateway:session-expired`); `/api/me` only reports a user whose tokens can still be obtained.
+
+### Changed
+- React and the router ship as their own chunk (better caching, no bundle-size warning); a loading placeholder
+  replaces React Router's missing `HydrateFallback` warning.
+- Maven wrapper uses Maven 3.10.2; CI retries the wrapper download.
+
 ## [1.0.0] – 2026-12-06
 
 First public release.

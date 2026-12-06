@@ -45,7 +45,8 @@ docker compose logs --tail 100 <service>
 |---|---|
 | Redirected to Keycloak, then "Invalid parameter: redirect_uri" | You use a different host or port than `localhost:8080` / `:5173`; see [Running on another host or port](#running-on-another-host-or-port) |
 | Logged out again immediately, or login loops | Several users in the same browser share one session cookie; use private windows or different browsers. Clearing the cookies for `localhost` also helps |
-| 401 on every API call after a long break | The gateway session expired (in-memory, lost on gateway restart); log in again |
+| "Your session has ended" toast, suddenly logged out | The gateway restarted (sessions live in its memory), the session expired, or the Keycloak session ended (Keycloak restart in dev mode, logout elsewhere; noticed when the 5-minute access token runs out). The app noticed the first 401, switched to "logged out" and stopped polling; log in again |
+| Many 401 errors in the browser console | Fixed in the app: a lost session now causes one 401 and a logout instead of failing polls. If you still see them, reload the page once to get the current frontend |
 | Services answer 401 although logged in | Token issuer mismatch: `KC_HOSTNAME` and `KEYCLOAK_PUBLIC_URL` must be the URL the browser uses for Keycloak |
 
 ## The map shows "Access blocked" or nothing

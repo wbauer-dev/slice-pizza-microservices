@@ -235,6 +235,8 @@ Waits are generous on purpose: a rush hour in progress legitimately delays an or
 - Strict TypeScript; one feature per folder in `frontend/src/features/` (`menu`, `checkout`, `orders`,
   `kitchen`, `delivery`, `ops`).
 - Server state with TanStack Query; live updates via `useEventStream` (SSE) invalidate or update queries.
+- Session loss is handled centrally (`lib/queryClient.ts`, `useEventStream`): a 401 or a refused stream re-checks
+  `/api/me`; gate role-specific queries with `enabled` so they stop when the user is logged out.
 - Every user-visible string goes through i18next, **in both** `de.json` and `en.json`.
 - Styling with Tailwind utility classes; shared primitives in `components/ui`.
 - Pages other than the menu are lazy-loaded routes (`main.tsx`).

@@ -24,7 +24,9 @@
       "customer": "Customer",
       "kitchen": "Kitchen",
       "admin": "Admin"
-    }
+    },
+    "sessionEnded": "Your session has ended",
+    "sessionEndedHint": "Please log in again."
   },
   "hero": {
     "eyebrow": "Microservices demo",

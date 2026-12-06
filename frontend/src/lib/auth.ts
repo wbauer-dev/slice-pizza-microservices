@@ -19,6 +19,7 @@ export function useMe() {
     queryKey: ["me"],
     queryFn: () => api<Me>("/api/me"),
     staleTime: 5 * 60_000,
+    refetchOnWindowFocus: true, // back in the tab: is the session still there?
   });
 }
 

@@ -14,7 +14,9 @@ Slice is a Backend-for-Frontend setup (details: [ARCHITECTURE.md §7](ARCHITECTU
 - For `/api/**` and `/sse/**` the gateway relays the access token to the services as `Authorization: Bearer …`.
   The services validate it themselves (issuer, audience `pizza-api`, signature) and read roles from the
   `roles` claim.
-- An unauthenticated API call gets `401`, never a redirect.
+- An unauthenticated API call gets `401`, never a redirect. The same applies when Keycloak has ended the session
+  in the meantime: the gateway invalidates its session and answers `401` (`urn:slice:gateway:session-expired`), and
+  `/api/me` reports `authenticated: false`.
 
 There is deliberately no token endpoint for scripts. To call the API from a shell, script the login with a
 cookie jar (this is what the project's own smoke tests do):
@@ -220,6 +222,7 @@ Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details wi
 | `type` | Status | When |
 |---|---|---|
 | `urn:slice:gateway:service-unavailable` | 503 | A service is not reachable (stopped container) |
+| `urn:slice:gateway:session-expired` | 401 | The gateway can no longer get tokens for the session (Keycloak ended it, refresh rejected); the session is invalidated, log in again |
 | `urn:slice:order:catalog-unavailable` | 503 | Placing an order while the catalog is down (circuit breaker) |
 | `urn:slice:order:pizza-unavailable` | 422 | Unknown or sold-out pizza in the order |
 | `urn:slice:order:order-not-found` | 404 | Unknown order, or someone else's |

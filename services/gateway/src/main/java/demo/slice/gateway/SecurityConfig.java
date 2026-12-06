@@ -55,7 +55,10 @@ class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/menu/**", "/api/delivery/pizzeria").permitAll()
                         .pathMatchers("/api/**", "/sse/**").authenticated()
                         .anyExchange().permitAll()) // the SPA and its static assets
-                .oauth2Login(login -> login.authorizationRequestResolver(authorizationRequestResolver))
+                .oauth2Login(login -> login
+                        .authorizationRequestResolver(authorizationRequestResolver)
+                        // API calls whose session can no longer get a token: 401 instead of a redirect to Keycloak
+                        .authorizationRedirectStrategy(new SessionExpiry.ApiAwareRedirectStrategy()))
                 // An unauthenticated API call gets 401 instead of a redirect; the SPA decides when to log in.
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .logout(logout -> logout.logoutSuccessHandler(keycloakLogoutHandler))

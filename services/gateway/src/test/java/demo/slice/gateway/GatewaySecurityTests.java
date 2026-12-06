@@ -3,7 +3,13 @@ package demo.slice.gateway;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.csrf;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockOidcLogin;
 
+import java.time.Instant;
 import java.util.List;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.ReactiveOAuth2AuthorizedClientService;
+import org.springframework.security.oauth2.client.registration.ReactiveClientRegistrationRepository;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,9 +37,37 @@ class GatewaySecurityTests {
                 .expectBody().jsonPath("$.authenticated").isEqualTo(false);
     }
 
+    @Autowired
+    ReactiveOAuth2AuthorizedClientService authorizedClients;
+
+    @Autowired
+    ReactiveClientRegistrationRepository clientRegistrations;
+
+    /** What a real login leaves behind: an authorized client (access token) for the user. */
+    private void authorizedClientFor(String principalName) {
+        var registration = clientRegistrations.findByRegistrationId("keycloak").block();
+        var token = new OAuth2AccessToken(OAuth2AccessToken.TokenType.BEARER, "token", Instant.now(), Instant.now().plusSeconds(300));
+        authorizedClients.saveAuthorizedClient(new OAuth2AuthorizedClient(registration, principalName, token),
+                new TestingAuthenticationToken(principalName, null)).block();
+    }
+
+    @Test
+    void sessionWithoutTokensCountsAsLoggedOut() {
+        // e.g. Keycloak ended the session and the refresh token was rejected: the authorized client is gone
+        client.mutateWith(mockOidcLogin()
+                        .clientRegistration(clientRegistrations.findByRegistrationId("keycloak").block())
+                        .idToken(token -> token.subject("no-tokens-left")))
+                .get().uri("/api/me").exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.authenticated").isEqualTo(false);
+    }
+
     @Test
     void loggedInUserSeesOnlyAppRoles() {
-        client.mutateWith(mockOidcLogin().idToken(token -> token
+        authorizedClientFor("user-123");
+        client.mutateWith(mockOidcLogin()
+                        .clientRegistration(clientRegistrations.findByRegistrationId("keycloak").block())
+                        .idToken(token -> token
                         .subject("user-123")
                         .claim("preferred_username", "anna")
                         .claim("name", "Anna Demo")

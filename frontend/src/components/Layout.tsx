@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 import { CartDrawer } from "../features/cart/CartDrawer";
 import { Header } from "./Header";
-import { CustomerLiveUpdates, ReturnAfterLogin } from "./LiveUpdates";
+import { CustomerLiveUpdates, ReturnAfterLogin, SessionWatcher } from "./LiveUpdates";
 import { Toaster } from "./Toaster";
 
 export function Layout() {
@@ -23,6 +23,7 @@ export function Layout() {
       <Toaster />
       <CustomerLiveUpdates />
       <ReturnAfterLogin />
+      <SessionWatcher />
     </div>
   );
 }
