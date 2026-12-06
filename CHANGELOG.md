@@ -5,6 +5,8 @@ and the project uses [semantic versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.1] – 2026-12-06
+
 ### Fixed
 - A browser tab that outlived its session (gateway restart, expired or revoked Keycloak session) kept polling and
   reconnecting, filling the console with 401 errors while still showing the user as logged in. The frontend now
@@ -54,4 +56,6 @@ First public release.
 - Maven multi-module build, Docker Compose stack, gateway as backend for frontend with Keycloak login, catalog
   with a bilingual menu, React frontend shell.
 
+[Unreleased]: https://github.com/wbauer-dev/slice-pizza-microservices/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/wbauer-dev/slice-pizza-microservices/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/wbauer-dev/slice-pizza-microservices/releases/tag/v1.0.0
