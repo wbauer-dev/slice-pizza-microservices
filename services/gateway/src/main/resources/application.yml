@@ -109,3 +109,9 @@ slice.ops:
     keycloak: ${KEYCLOAK_MANAGEMENT_URL:http://localhost:9000}/health/ready
 
 # Observability defaults come from the platform library's slice-defaults.yml.
+
+# Spring Cloud Gateway's RouteDefinition puts @Valid on List<FilterDefinition> instead of on the type
+# argument, which Hibernate Validator reports at startup (HV000271). Library code, nothing for us to fix.
+logging:
+  level:
+    org.hibernate.validator.internal.metadata.aggregated.CascadingMetaDataBuilder: error
