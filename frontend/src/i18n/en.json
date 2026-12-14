@@ -80,7 +80,12 @@
     "free": "Free",
     "total": "Total",
     "checkout": "Checkout",
-    "loginToOrder": "Log in to order"
+    "loginToOrder": "Log in to order",
+    "maxPerPizza": "Max. {{max}} per pizza",
+    "clear": "Empty cart",
+    "clearConfirm": "Remove all pizzas?",
+    "clearKeep": "Keep",
+    "clearYes": "Empty"
   },
   "footer": {
     "demo": "Slice is a demo project for a microservices architecture. All data is fictitious."

@@ -80,7 +80,12 @@
     "free": "Gratis",
     "total": "Gesamt",
     "checkout": "Zur Kasse",
-    "loginToOrder": "Anmelden und bestellen"
+    "loginToOrder": "Anmelden und bestellen",
+    "maxPerPizza": "Max. {{max}} pro Pizza",
+    "clear": "Warenkorb leeren",
+    "clearConfirm": "Alle Pizzen entfernen?",
+    "clearKeep": "Behalten",
+    "clearYes": "Leeren"
   },
   "footer": {
     "demo": "Slice ist ein Demo-Projekt für eine Microservices-Architektur. Alle Daten sind fiktiv."

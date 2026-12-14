@@ -9,6 +9,7 @@ import { login, useMe } from "../../lib/auth";
 import { cn, formatPrice, pick } from "../../lib/utils";
 import { useMenu } from "../menu/menuApi";
 import { useCart, useCartCount } from "./cartStore";
+import { ClearCartButton } from "./ClearCartButton";
 import { QuantityStepper } from "./QuantityStepper";
 
 export function CartDrawer() {
@@ -120,6 +121,8 @@ export function CartDrawer() {
                 {t("cart.loginToOrder")}
               </Button>
             )}
+            {/* remounting on open/close drops a pending confirmation */}
+            <ClearCartButton key={String(open)} />
           </footer>
         )}
       </aside>

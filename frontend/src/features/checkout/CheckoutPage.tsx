@@ -9,6 +9,7 @@ import { login, useMe } from "../../lib/auth";
 import { problemMessage } from "../../lib/problems";
 import { cn, formatPrice, pick } from "../../lib/utils";
 import { useCart } from "../cart/cartStore";
+import { ClearCartButton } from "../cart/ClearCartButton";
 import { useMenu } from "../menu/menuApi";
 import { usePlaceOrder, type Address, type PaymentMethod } from "../orders/ordersApi";
 import { AddressMap } from "./AddressMap";
@@ -130,6 +131,7 @@ export function CheckoutPage() {
           <Button size="lg" className="mt-5 w-full" onClick={submit} disabled={placeOrder.isPending}>
             {placeOrder.isPending ? t("checkout.placing") : t("checkout.placeOrder")}
           </Button>
+          <ClearCartButton className="mt-2" disabled={placeOrder.isPending} />
         </aside>
       </div>
     </div>

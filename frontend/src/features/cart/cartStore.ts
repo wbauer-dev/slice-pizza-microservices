@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+/** Per pizza; the order service rejects larger quantities (PlaceOrderRequest.Line @Max(10)). */
+export const MAX_PER_PIZZA = 10;
+
 type CartState = {
   /** pizzaId → quantity */
   items: Record<string, number>;
@@ -17,7 +20,8 @@ export const useCart = create<CartState>()(
     (set) => ({
       items: {},
       open: false,
-      add: (pizzaId) => set((s) => ({ items: { ...s.items, [pizzaId]: (s.items[pizzaId] ?? 0) + 1 } })),
+      add: (pizzaId) =>
+        set((s) => ({ items: { ...s.items, [pizzaId]: Math.min((s.items[pizzaId] ?? 0) + 1, MAX_PER_PIZZA) } })),
       decrement: (pizzaId) =>
         set((s) => {
           const { [pizzaId]: quantity = 0, ...rest } = s.items;
@@ -26,7 +30,16 @@ export const useCart = create<CartState>()(
       clear: () => set({ items: {} }),
       setOpen: (open) => set({ open }),
     }),
-    { name: "slice.cart", partialize: (s) => ({ items: s.items }) },
+    {
+      name: "slice.cart",
+      partialize: (s) => ({ items: s.items }),
+      // carts saved before the cap existed may hold more than the order service accepts
+      merge: (persisted, current) => {
+        const items = (persisted as Partial<CartState> | undefined)?.items ?? {};
+        const capped = Object.fromEntries(Object.entries(items).map(([id, n]) => [id, Math.min(n, MAX_PER_PIZZA)]));
+        return { ...current, items: capped };
+      },
+    },
   ),
 );
 
