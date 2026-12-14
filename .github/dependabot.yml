@@ -7,6 +7,11 @@ updates:
     groups:
       maven:
         update-types: [minor, patch]
+    # The Maven Wrapper is bumped by hand (./mvnw wrapper:wrapper -Dmaven=<version>), together with the maven
+    # image in docker/service.Dockerfile. Dependabot regenerates mvnw.cmd and commits it with CRLF line endings,
+    # against .gitattributes (normalized to LF in the repository).
+    ignore:
+      - dependency-name: org.apache.maven:apache-maven
   - package-ecosystem: npm
     directory: /frontend
     schedule:

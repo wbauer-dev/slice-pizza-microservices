@@ -34,7 +34,7 @@ This document records the architecture decisions. Implementation status is track
 | Language / runtime | Java (Temurin) | 25 LTS |
 | Backend framework | Spring Boot | 4.2.0 |
 | Spring Cloud | Release train | 2026.0.0 |
-| Build | Maven multi-module + Maven Wrapper | 3.9 |
+| Build | Maven multi-module + Maven Wrapper | 3.10 |
 | API gateway / BFF | Spring Cloud Gateway Server WebFlux | 5.1 (via BOM) |
 | Messaging | RabbitMQ with Spring AMQP (`spring-boot-starter-rabbitmq`; in Boot 4.2 `-starter-amqp` is the AMQP 1.0 client) | 4.4 / 4.2 |
 | Database | PostgreSQL, Flyway, Spring Data JPA | 18 |

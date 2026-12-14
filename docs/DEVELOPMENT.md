@@ -8,7 +8,7 @@ configuration, tests and conventions.
 | Tool | Version | Used for |
 |---|---|---|
 | JDK | 25 (e.g. Temurin) | All backend services |
-| Maven | via `./mvnw` (3.9) | Build; no local Maven install needed |
+| Maven | via `./mvnw` (3.10) | Build; no local Maven install needed |
 | Node.js | 24 | Frontend (`frontend/`) and end-to-end tests (`e2e/`) |
 | Docker + Compose | recent | Infrastructure, Testcontainers in tests, the full stack |
 
